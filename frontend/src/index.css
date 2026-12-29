@@ -1,0 +1,78 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+@theme {
+  --font-serif: "Cormorant Garamond", "Noto Sans Devanagari", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-ivory: #FAF7F2;
+  --color-parchment: #F3EDE2;
+  --color-navy: #14213D;
+  --color-navy-deep: #0C1528;
+  --color-gold: #C59B27;
+  --color-gold-light: #DFC06B;
+  --color-slate-ink: #475569;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #FAF7F2;
+    color: #14213D;
+  }
+
+  h1, h2, h3, h4, .font-editorial {
+    font-family: var(--font-serif);
+  }
+}
+
+/* Subtle cryptographic lattice pattern for hero & accent panels */
+.bg-lattice {
+  background-image:
+    radial-gradient(rgba(197, 155, 39, 0.16) 1px, transparent 1px),
+    linear-gradient(to right, rgba(20, 33, 61, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 33, 61, 0.035) 1px, transparent 1px);
+  background-size: 32px 32px, 32px 32px, 32px 32px;
+}
+
+@keyframes cipher-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes cipher-spin-reverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes cipher-pulse {
+  0%, 100% { transform: scale(0.92); opacity: 0.72; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+
+@keyframes fade-slide-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-cipher-spin {
+  animation: cipher-spin 12s linear infinite;
+}
+
+.animate-cipher-spin-fast {
+  animation: cipher-spin 2.4s linear infinite;
+}
+
+.animate-cipher-spin-reverse {
+  animation: cipher-spin-reverse 8.5s linear infinite;
+}
+
+.animate-cipher-pulse {
+  animation: cipher-pulse 2.8s ease-in-out infinite;
+}
+
+.animate-fade-slide-up {
+  animation: fade-slide-up 0.35s ease-out both;
+}
