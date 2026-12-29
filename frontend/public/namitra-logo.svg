@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="NAMITRA Cryptographic Signature Logo">
+  <defs>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#DFC06B" />
+      <stop offset="50%" stop-color="#C59B27" />
+      <stop offset="100%" stop-color="#A67E16" />
+    </linearGradient>
+    <linearGradient id="navyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1D3057" />
+      <stop offset="100%" stop-color="#0C1528" />
+    </linearGradient>
+  </defs>
+
+  <!-- Warm Ivory Circular Seal Base -->
+  <circle cx="128" cy="128" r="122" fill="#FAF7F2" />
+
+  <!-- Outer Precision Ring -->
+  <circle cx="128" cy="128" r="118" fill="none" stroke="url(#navyGrad)" stroke-width="3.5" />
+
+  <!-- Broken Cryptographic Cipher-Wheel Arcs (Gold) -->
+  <circle
+    cx="128"
+    cy="128"
+    r="109"
+    fill="none"
+    stroke="url(#goldGrad)"
+    stroke-width="2.2"
+    stroke-dasharray="42 14 18 10 58 14 22 10"
+    stroke-linecap="round"
+    transform="rotate(-24 128 128)"
+  />
+
+  <!-- Inner Hash-Segment Ring (Navy) -->
+  <circle
+    cx="128"
+    cy="128"
+    r="98"
+    fill="none"
+    stroke="#14213D"
+    stroke-width="1.2"
+    stroke-opacity="0.45"
+    stroke-dasharray="10 8 28 8 6 8 36 8"
+    stroke-linecap="round"
+    transform="rotate(15 128 128)"
+  />
+
+  <!-- Subtle Hexagonal Cryptographic Lattice Mesh -->
+  <g stroke="#C59B27" stroke-width="0.9" stroke-opacity="0.24" fill="none">
+    <polygon points="128,36 207.7,82 207.7,174 128,220 48.3,174 48.3,82" />
+    <line x1="128" y1="36" x2="207.7" y2="174" />
+    <line x1="207.7" y1="82" x2="48.3" y2="174" />
+    <line x1="48.3" y1="82" x2="207.7" y2="82" />
+    <line x1="48.3" y1="174" x2="207.7" y2="174" />
+  </g>
+
+  <!-- 6 Prime Encryption Nodes at Hexagon Vertices -->
+  <g fill="#14213D" stroke="#FAF7F2" stroke-width="1.5">
+    <circle cx="128" cy="36" r="4.2" fill="url(#goldGrad)" />
+    <circle cx="207.7" cy="82" r="3.4" />
+    <circle cx="207.7" cy="174" r="3.4" />
+    <circle cx="128" cy="220" r="4.2" fill="url(#goldGrad)" />
+    <circle cx="48.3" cy="174" r="3.4" />
+    <circle cx="48.3" cy="82" r="3.4" />
+  </g>
+
+  <!-- Cardinal Cryptographic Tick Marks -->
+  <g stroke="#14213D" stroke-width="1.8" stroke-linecap="round" opacity="0.7">
+    <line x1="128" y1="12" x2="128" y2="21" />
+    <line x1="128" y1="235" x2="128" y2="244" />
+    <line x1="12" y1="128" x2="21" y2="128" />
+    <line x1="235" y1="128" x2="244" y2="128" />
+  </g>
+
+  <!-- Center Signature Wordmark -->
+  <text
+    x="128"
+    y="136"
+    text-anchor="middle"
+    font-family="Georgia, 'Times New Roman', serif"
+    font-style="italic"
+    font-weight="700"
+    font-size="42"
+    letter-spacing="-0.5"
+    fill="url(#navyGrad)"
+  >
+    Namitra
+  </text>
+
+  <!-- Modern Golden Key-Vector Flourish Under Signature -->
+  <path
+    d="M 68 153 Q 124 144 184 152"
+    fill="none"
+    stroke="url(#goldGrad)"
+    stroke-width="2.6"
+    stroke-linecap="round"
+  />
+  <circle cx="187" cy="152.5" r="3.2" fill="url(#goldGrad)" />
+  <circle cx="65" cy="153.5" r="2.2" fill="#14213D" />
+
+  <!-- Subtle Micro Subtitle -->
+  <text
+    x="128"
+    y="174"
+    text-anchor="middle"
+    font-family="'Courier New', monospace"
+    font-weight="700"
+    font-size="8.5"
+    letter-spacing="3.2"
+    fill="#475569"
+  >
+    CRYPTO · MATH
+  </text>
+</svg>

@@ -1,4 +1,4 @@
-import { ChevronDown, Menu, ShieldCheck, X } from 'lucide-react';
+import { ChevronDown, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -58,9 +58,11 @@ export function Navbar() {
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
         {/* Brand */}
         <Link to="/" className="flex items-center gap-3 group" onClick={() => setMobileOpen(false)}>
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#14213D] text-[#C59B27] shadow-sm transition-transform group-hover:scale-105">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
+          <img
+            src="/namitra-logo.svg"
+            alt="NAMITRA Logo"
+            className="h-10 w-10 rounded-full object-cover shadow-sm transition-transform group-hover:scale-105"
+          />
           <div>
             <div className="font-editorial text-xl font-bold tracking-wide text-[#14213D]">
               NAMITRA
