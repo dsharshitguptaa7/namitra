@@ -30,7 +30,7 @@ export function AlumniPage() {
     <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8 space-y-10">
       <div className="space-y-4 border-b border-[#14213D]/10 pb-8">
         <div className="text-xs font-bold uppercase tracking-[0.18em] text-[#8A6A16]">
-          Section 04 • Signature Feature 03
+          Community &amp; Legacy • 10 Alumni Directory
         </div>
         <h1 className="font-editorial text-4xl font-bold text-[#14213D] sm:text-5xl">
           My Alumni Network — Where Are They Now?

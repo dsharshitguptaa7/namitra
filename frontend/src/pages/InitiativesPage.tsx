@@ -13,7 +13,7 @@ export function InitiativesPage() {
     <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8 space-y-10">
       <div className="space-y-3 border-b border-[#14213D]/10 pb-8">
         <div className="text-xs font-bold uppercase tracking-[0.18em] text-[#8A6A16]">
-          Section 08 • My Academic Initiatives
+          Faculty &amp; Research • 03 Academic Initiatives
         </div>
         <h1 className="font-editorial text-4xl font-bold text-[#14213D] sm:text-5xl">
           Workshops, Seminars & Teaching Innovations

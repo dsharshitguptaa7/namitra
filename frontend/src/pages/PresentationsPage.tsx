@@ -23,7 +23,7 @@ export function PresentationsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#14213D]/10 pb-8">
         <div className="space-y-3">
           <div className="text-xs font-bold uppercase tracking-[0.18em] text-[#8A6A16]">
-            Section 03 • Signature Feature 02
+            Knowledge Hub • 07 Student Presentation Gallery
           </div>
           <h1 className="font-editorial text-4xl font-bold text-[#14213D] sm:text-5xl">
             Student Presentation Gallery & Knowledge Hub

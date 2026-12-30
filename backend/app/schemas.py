@@ -69,9 +69,14 @@ class FacultyProfileOut(ORMBase):
     philosophy: str
     portrait_url: str
     years_experience: str
+    email: str = ''
+    phone: str = ''
+    institution: str = ''
+    academic_ids: dict = {}
     qualifications: list[str]
     research_interests: list[str]
     achievements: list[str]
+    cv_data: dict = {}
 
 
 class FacultyProfileUpdate(BaseModel):
@@ -85,9 +90,14 @@ class FacultyProfileUpdate(BaseModel):
     philosophy: str | None = None
     portrait_url: str | None = None
     years_experience: str | None = None
+    email: str | None = None
+    phone: str | None = None
+    institution: str | None = None
+    academic_ids: dict | None = None
     qualifications: list[str] | None = None
     research_interests: list[str] | None = None
     achievements: list[str] | None = None
+    cv_data: dict | None = None
 
 
 class ImpactMetricOut(ORMBase):
@@ -144,6 +154,7 @@ class ClassroomResourceOut(ORMBase):
     formula: str
     file_url: str
     video_url: str
+    due_date: str = ''
 
 
 class ClassroomResourceIn(BaseModel):
@@ -155,6 +166,7 @@ class ClassroomResourceIn(BaseModel):
     formula: str = ''
     file_url: str = ''
     video_url: str = ''
+    due_date: str = ''
 
 
 class CourseOut(ORMBase):

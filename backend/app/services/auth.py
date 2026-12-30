@@ -58,3 +58,26 @@ async def require_admin(current_user: User = Depends(get_current_user)) -> User:
     if current_user.role != 'admin':
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Faculty Admin access required')
     return current_user
+
+
+def create_password_reset_token(user_id: int, email: str) -> str:
+    settings = get_settings()
+    expire = datetime.now(timezone.utc) + timedelta(minutes=30)
+    payload = {
+        'sub': str(user_id),
+        'email': email,
+        'purpose': 'password_reset',
+        'exp': expire,
+    }
+    return jwt.encode(payload, settings.secret_key, algorithm=ALGORITHM)
+
+
+def verify_password_reset_token(token: str) -> tuple[int, str]:
+    settings = get_settings()
+    try:
+        payload = jwt.decode(token, settings.secret_key, algorithms=[ALGORITHM])
+        if payload.get('purpose') != 'password_reset':
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invalid reset token')
+        return int(payload['sub']), str(payload['email'])
+    except (JWTError, ValueError, KeyError) as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Reset link is invalid or expired') from exc

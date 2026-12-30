@@ -25,7 +25,7 @@ export function CloudinaryUpload({
   resourceType = 'auto',
   accept = 'image/*,.pdf,.ppt,.pptx',
   maxSizeMb = 20,
-  label = 'Upload File to Cloudinary',
+  label = 'Upload File',
   onUploaded,
 }: CloudinaryUploadProps) {
   const [uploading, setUploading] = useState(false);
@@ -65,7 +65,7 @@ export function CloudinaryUpload({
 
       if (!uploadRes.ok) {
         const errBody = await uploadRes.json().catch(() => ({}));
-        throw new Error(errBody?.error?.message || 'Cloudinary upload failed');
+        throw new Error(errBody?.error?.message || 'File upload failed');
       }
 
       const uploaded = (await uploadRes.json()) as { secure_url: string };

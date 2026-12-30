@@ -13,13 +13,13 @@ export function ImpactPage() {
     <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8 space-y-12">
       <div className="space-y-3 border-b border-[#14213D]/10 pb-8">
         <div className="text-xs font-bold uppercase tracking-[0.18em] text-[#8A6A16]">
-          Section 12 • My Academic Impact Dashboard
+          Impact • 14 Academic Impact Dashboard
         </div>
         <h1 className="font-editorial text-4xl font-bold text-[#14213D] sm:text-5xl">
           Cumulative Academic Impact
         </h1>
         <p className="text-base text-[#475569] max-w-2xl">
-          Live ecosystem metrics from Neon PostgreSQL—tracking learners taught, batches mentored, alumni connected, and knowledge archived.
+          Live academic ecosystem metrics—tracking learners taught, batches mentored, alumni connected, and knowledge archived.
         </p>
       </div>
 

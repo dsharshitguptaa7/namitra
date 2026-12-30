@@ -13,13 +13,18 @@ import { CipherWheel } from '../../components/CryptoLoader';
 import { DashboardLayout, type DashboardNavItem } from '../../components/DashboardLayout';
 import { InDashboardAlumni } from '../../components/dashboard/InDashboardAlumni';
 import { InDashboardConnect } from '../../components/dashboard/InDashboardConnect';
+import { InDashboardFeed } from '../../components/dashboard/InDashboardFeed';
 
 interface MentorshipReq {
   id: number;
+  student_name?: string;
+  mentor_name?: string;
   topic: string;
   message: string;
   status: string;
   mentor_note: string;
+  session_time?: string;
+  meeting_link?: string;
 }
 
 export function AlumniDashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
@@ -39,6 +44,8 @@ export function AlumniDashboard({ user, onLogout }: { user: User; onLogout: () =
 
   const [requests, setRequests] = useState<MentorshipReq[]>([]);
   const [noteById, setNoteById] = useState<Record<number, string>>({});
+  const [timeById, setTimeById] = useState<Record<number, string>>({});
+  const [linkById, setLinkById] = useState<Record<number, string>>({});
   const [quote, setQuote] = useState('');
 
   const loadRequests = () => {
@@ -92,10 +99,15 @@ export function AlumniDashboard({ user, onLogout }: { user: User; onLogout: () =
   const respondMentorship = async (id: number, status: 'accepted' | 'declined') => {
     await apiRequest(`/api/community/mentorship/${id}`, {
       method: 'PATCH',
-      body: JSON.stringify({ status, mentor_note: noteById[id] || '' }),
+      body: JSON.stringify({
+        status,
+        mentor_note: noteById[id] || '',
+        session_time: timeById[id] || '',
+        meeting_link: linkById[id] || '',
+      }),
     });
     loadRequests();
-    notify(`Mentorship request ${status}.`);
+    notify(status === 'accepted' ? 'Mentorship accepted & session scheduled!' : 'Mentorship request declined.');
   };
 
   const submitReflection = async (e: FormEvent) => {
@@ -118,6 +130,7 @@ export function AlumniDashboard({ user, onLogout }: { user: User; onLogout: () =
 
   const navItems: DashboardNavItem[] = [
     { key: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { key: 'feed', label: 'Alumni Feed', icon: Sparkles },
     { key: 'career', label: 'Where Are They Now?', icon: Briefcase },
     { key: 'mentorship', label: 'Mentorship Inbox', icon: Compass, badge: pendingMentorships },
     { key: 'connect', label: 'Student Connect', icon: Users },
@@ -258,20 +271,50 @@ export function AlumniDashboard({ user, onLogout }: { user: User; onLogout: () =
               {requests.map((r) => (
                 <div key={r.id} className="rounded-xl bg-[#FAF7F2] p-4 space-y-2 text-sm">
                   <div className="flex justify-between font-semibold">
-                    <span>{r.topic}</span>
+                    <span>
+                      {r.topic}
+                      {r.student_name ? ` — ${r.student_name}` : ''}
+                    </span>
                     <span className="uppercase text-xs text-[#8A6A16]">{r.status}</span>
                   </div>
                   <p className="text-xs text-[#475569]">{r.message}</p>
+                  {r.status === 'accepted' && (r.session_time || r.meeting_link) && (
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900 space-y-1">
+                      {r.session_time && <div><strong>Scheduled:</strong> {r.session_time}</div>}
+                      {r.meeting_link && (
+                        <div>
+                          <a href={r.meeting_link} target="_blank" rel="noreferrer" className="font-semibold underline">
+                            Open Meeting Link →
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {r.status === 'pending' && (
                     <div className="space-y-2 pt-1">
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <input
+                          value={timeById[r.id] ?? ''}
+                          onChange={(e) => setTimeById((prev) => ({ ...prev, [r.id]: e.target.value }))}
+                          placeholder="Session Date & Time (e.g. Sat 5 PM IST)"
+                          className="w-full rounded-lg border border-[#14213D]/20 bg-white px-3 py-1.5 text-xs"
+                        />
+                        <input
+                          type="url"
+                          value={linkById[r.id] ?? ''}
+                          onChange={(e) => setLinkById((prev) => ({ ...prev, [r.id]: e.target.value }))}
+                          placeholder="Meeting Link (https://meet.google.com/...)"
+                          className="w-full rounded-lg border border-[#14213D]/20 bg-white px-3 py-1.5 text-xs"
+                        />
+                      </div>
                       <input
                         value={noteById[r.id] ?? ''}
                         onChange={(e) => setNoteById((prev) => ({ ...prev, [r.id]: e.target.value }))}
-                        placeholder="Optional note or preferred meeting time..."
+                        placeholder="Optional agenda or note for student..."
                         className="w-full rounded-lg border border-[#14213D]/20 bg-white px-3 py-1.5 text-xs"
                       />
                       <div className="flex gap-2">
-                        <button type="button" onClick={() => respondMentorship(r.id, 'accepted')} className="rounded bg-emerald-700 px-3 py-1 text-xs font-semibold text-white">Accept</button>
+                        <button type="button" onClick={() => respondMentorship(r.id, 'accepted')} className="rounded bg-emerald-700 px-3 py-1 text-xs font-semibold text-white">Accept &amp; Schedule</button>
                         <button type="button" onClick={() => respondMentorship(r.id, 'declined')} className="rounded bg-red-600 px-3 py-1 text-xs font-semibold text-white">Decline</button>
                       </div>
                     </div>
@@ -282,6 +325,8 @@ export function AlumniDashboard({ user, onLogout }: { user: User; onLogout: () =
           )}
         </div>
       )}
+
+      {tab === 'feed' && <InDashboardFeed user={user} />}
 
       {tab === 'connect' && <InDashboardConnect />}
 

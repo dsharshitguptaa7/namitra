@@ -1,4 +1,39 @@
-const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
+export const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
+
+export interface CvData {
+  at_a_glance?: { label: string; value: string; detail: string }[];
+  key_roles?: string[];
+  keywords?: string[];
+  skills?: { mathematics?: string[]; computer_science?: string[] };
+  education?: {
+    degree: string;
+    specialisation: string;
+    institution: string;
+    year: string;
+    thesis?: string;
+    supervisor?: string;
+    outcome?: string;
+  }[];
+  qualifying_exams?: { exam: string; subject: string; body: string; year: string; result: string }[];
+  experience?: { position: string; department: string; institution: string; period: string }[];
+  admin_roles?: { role: string; institution: string; period: string }[];
+  research_projects?: {
+    title: string;
+    role: string;
+    agency: string;
+    amount: string;
+    period: string;
+    status: string;
+    summary: string;
+  }[];
+  phd_scholars?: { name: string; reg_no: string; orcid: string; thesis: string; status: string }[];
+  patents?: { title: string; authors: string; app_no: string; status: string; date: string }[];
+  events_organised?: { role: string; event: string; venue: string; dates: string }[];
+  invited_talks?: { title: string; venue: string; dates: string }[];
+  econtent?: { title: string; venue: string; year: string }[];
+  moocs?: { course: string; platform: string; duration: string; period: string }[];
+  memberships?: { society: string; type: string; member_no: string; validity: string }[];
+}
 
 export interface FacultyProfile {
   id: number;
@@ -12,9 +47,14 @@ export interface FacultyProfile {
   philosophy: string;
   portrait_url: string;
   years_experience: string;
+  email?: string;
+  phone?: string;
+  institution?: string;
+  academic_ids?: Record<string, string>;
   qualifications: string[];
   research_interests: string[];
   achievements: string[];
+  cv_data?: CvData;
 }
 
 export interface ImpactMetric {
@@ -49,6 +89,7 @@ export interface ClassroomResource {
   formula: string;
   file_url: string;
   video_url: string;
+  due_date?: string;
 }
 
 export interface Course {

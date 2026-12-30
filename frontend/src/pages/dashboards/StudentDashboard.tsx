@@ -17,13 +17,17 @@ import { DashboardLayout, type DashboardNavItem } from '../../components/Dashboa
 import { InDashboardAlumni } from '../../components/dashboard/InDashboardAlumni';
 import { InDashboardClassrooms } from '../../components/dashboard/InDashboardClassrooms';
 import { InDashboardConnect } from '../../components/dashboard/InDashboardConnect';
+import { InDashboardFeed } from '../../components/dashboard/InDashboardFeed';
 
 interface MentorshipReq {
   id: number;
+  mentor_name?: string;
   topic: string;
   message: string;
   status: string;
   mentor_note: string;
+  session_time?: string;
+  meeting_link?: string;
 }
 
 export function StudentDashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
@@ -94,6 +98,7 @@ export function StudentDashboard({ user, onLogout }: { user: User; onLogout: () 
 
   const navItems: DashboardNavItem[] = [
     { key: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { key: 'feed', label: 'Alumni Feed', icon: Sparkles },
     { key: 'classrooms', label: 'Classrooms & Notes', icon: BookOpen },
     { key: 'presentations', label: 'Upload Presentation', icon: Presentation },
     { key: 'connect', label: 'Student Connect', icon: Users },
@@ -260,6 +265,8 @@ export function StudentDashboard({ user, onLogout }: { user: User; onLogout: () 
         </form>
       )}
 
+      {tab === 'feed' && <InDashboardFeed user={user} />}
+
       {tab === 'connect' && <InDashboardConnect />}
 
       {tab === 'alumni' && (
@@ -285,13 +292,33 @@ export function StudentDashboard({ user, onLogout }: { user: User; onLogout: () 
           ) : (
             <div className="space-y-3">
               {requests.map((r) => (
-                <div key={r.id} className="rounded-xl bg-[#FAF7F2] p-4 text-sm space-y-1">
+                <div key={r.id} className="rounded-xl bg-[#FAF7F2] p-4 text-sm space-y-2">
                   <div className="flex justify-between font-semibold">
-                    <span className="text-[#14213D]">{r.topic}</span>
+                    <span className="text-[#14213D]">
+                      {r.topic}
+                      {r.mentor_name ? ` • ${r.mentor_name}` : ''}
+                    </span>
                     <span className="uppercase text-xs text-[#8A6A16]">{r.status}</span>
                   </div>
                   <p className="text-xs text-[#475569]">{r.message}</p>
                   {r.mentor_note && <div className="text-xs text-emerald-800">Mentor Note: {r.mentor_note}</div>}
+                  {r.status === 'accepted' && (r.session_time || r.meeting_link) && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900">
+                      <span>
+                        <strong>Session:</strong> {r.session_time || 'Confirmed'}
+                      </span>
+                      {r.meeting_link && (
+                        <a
+                          href={r.meeting_link}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="rounded-md bg-[#14213D] px-3 py-1 font-semibold text-[#DFC06B]"
+                        >
+                          Join Meeting →
+                        </a>
+                      )}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

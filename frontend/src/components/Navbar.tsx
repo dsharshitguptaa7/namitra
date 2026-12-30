@@ -156,7 +156,7 @@ export function Navbar() {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="border-t border-[#14213D]/10 bg-[#FAF7F2] px-4 py-4 lg:hidden">
+        <div className="max-h-[calc(100vh-70px)] overflow-y-auto border-t border-[#14213D]/10 bg-[#FAF7F2] px-4 py-4 shadow-lg lg:hidden">
           <div className="space-y-4">
             <Link
               to="/"

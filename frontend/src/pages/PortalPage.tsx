@@ -1,4 +1,3 @@
-import { ShieldCheck } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { apiRequest, type User } from '../api/client';
@@ -10,12 +9,16 @@ import { StudentDashboard } from './dashboards/StudentDashboard';
 
 export function PortalPage() {
   const { user, loading, login, setSession, logout } = useAuth();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const inviteToken = searchParams.get('invite');
+  const resetToken = searchParams.get('reset_token');
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
+  const [forgotMode, setForgotMode] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [infoMsg, setInfoMsg] = useState('');
   const [authError, setAuthError] = useState('');
   const [inviteInfo, setInviteInfo] = useState<{ email: string; full_name: string; role: string } | null>(null);
 
@@ -60,6 +63,39 @@ export function PortalPage() {
     }
   };
 
+  const handleForgotPassword = async (e: FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    setInfoMsg('');
+    try {
+      const res = await apiRequest<{ message: string }>('/api/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      });
+      setInfoMsg(res.message);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Failed to send reset email');
+    }
+  };
+
+  const handleResetPassword = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!resetToken) return;
+    setAuthError('');
+    setInfoMsg('');
+    try {
+      await apiRequest('/api/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ token: resetToken, new_password: newPassword }),
+      });
+      setNewPassword('');
+      setSearchParams({});
+      setInfoMsg('Password reset successful! Please sign in with your new password.');
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Failed to reset password');
+    }
+  };
+
   if (loading) {
     return (
       <div className="mx-auto max-w-md px-4 py-20">
@@ -73,9 +109,11 @@ export function PortalPage() {
       <div className="mx-auto max-w-md px-4 py-16">
         <div className="rounded-2xl border border-[#14213D]/12 bg-white p-8 shadow-sm space-y-6">
           <div className="text-center space-y-2">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#14213D] text-[#C59B27]">
-              <ShieldCheck className="h-6 w-6" />
-            </div>
+            <img
+              src="/namitra-logo.svg"
+              alt="NAMITRA Logo"
+              className="mx-auto h-14 w-14 rounded-full object-cover border border-[#C59B27]/40 shadow-md"
+            />
             <h1 className="font-editorial text-3xl font-bold text-[#14213D]">
               {inviteToken ? 'Accept NAMITRA Invite' : 'NAMITRA Portal'}
             </h1>
@@ -92,7 +130,34 @@ export function PortalPage() {
             </div>
           )}
 
-          {inviteToken ? (
+          {infoMsg && (
+            <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-800">
+              {infoMsg}
+            </div>
+          )}
+
+          {resetToken ? (
+            <form onSubmit={handleResetPassword} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#14213D] mb-1">New Password</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Minimum 6 characters"
+                  className="w-full rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full rounded-lg bg-[#14213D] py-2.5 text-sm font-semibold text-[#FAF7F2] hover:bg-[#0C1528]"
+              >
+                Update Password
+              </button>
+            </form>
+          ) : inviteToken ? (
             <form onSubmit={handleAcceptInvite} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-[#14213D] mb-1">Full Name</label>
@@ -121,6 +186,33 @@ export function PortalPage() {
                 Activate Account
               </button>
             </form>
+          ) : forgotMode ? (
+            <form onSubmit={handleForgotPassword} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#14213D] mb-1">Registered Email</label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="your.email@domain.com"
+                  className="w-full rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full rounded-lg bg-[#14213D] py-2.5 text-sm font-semibold text-[#FAF7F2] hover:bg-[#0C1528]"
+              >
+                Send Password Reset Link
+              </button>
+              <button
+                type="button"
+                onClick={() => setForgotMode(false)}
+                className="w-full text-center text-xs font-semibold text-[#8A6A16] hover:underline"
+              >
+                Back to Sign In
+              </button>
+            </form>
           ) : (
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
@@ -130,12 +222,25 @@ export function PortalPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="namita.tiwari@namitra.edu"
+                  placeholder="your.email@domain.com"
                   className="w-full rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#14213D] mb-1">Password</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-semibold text-[#14213D]">Password</label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForgotMode(true);
+                      setAuthError('');
+                      setInfoMsg('');
+                    }}
+                    className="text-[11px] font-semibold text-[#8A6A16] hover:underline"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
                 <input
                   type="password"
                   required

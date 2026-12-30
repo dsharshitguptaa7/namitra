@@ -1,4 +1,3 @@
-import { ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export function Footer() {
@@ -8,9 +7,11 @@ export function Footer() {
         <div className="grid gap-10 md:grid-cols-4">
           <div className="md:col-span-2 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#C59B27]/15 text-[#C59B27] border border-[#C59B27]/30">
-                <ShieldCheck className="h-5 w-5" />
-              </div>
+              <img
+                src="/namitra-logo.svg"
+                alt="NAMITRA Logo"
+                className="h-11 w-11 rounded-full object-cover border border-[#C59B27]/40 shadow-sm"
+              />
               <div>
                 <div className="font-editorial text-2xl font-bold tracking-wide text-white">
                   NAMITRA
@@ -57,12 +58,14 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-slate-400 sm:flex-row">
+        <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-slate-400 md:flex-row">
           <div>
-            © {new Date().getFullYear()} NAMITRA — Prof. Namita Tiwari. Teaching • Learning • Research • Connections • Impact.
+            © {new Date().getFullYear()} NAMITRA — Dr. Namita Tiwari. Teaching • Learning • Research • Connections • Impact.
           </div>
-          <div>
-            Privacy-first & Invite-only Academic Community
+          <div className="text-center md:text-right">
+            A humble token of gratitude — crafted by{' '}
+            <span className="font-semibold text-[#DFC06B]">Harshit Gupta</span>{' '}
+            <span className="text-slate-300">(M.Sc. Mathematics with AI &amp; DS, 2025–27)</span>
           </div>
         </div>
       </div>

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
+  API_BASE,
   apiRequest,
   type AlumniProfile,
   type Batch,
@@ -29,6 +30,7 @@ import {
 import { CloudinaryUpload } from '../../components/CloudinaryUpload';
 import { CipherWheel, CryptoLoader } from '../../components/CryptoLoader';
 import { DashboardLayout, type DashboardNavItem } from '../../components/DashboardLayout';
+import { useAuth } from '../../context/AuthContext';
 
 interface InviteRecord {
   id: number;
@@ -39,7 +41,36 @@ interface InviteRecord {
   accepted_at: string | null;
 }
 
+interface AdminSubmissionRecord {
+  id: number;
+  resource_id: number;
+  assignment_title: string;
+  course_id: number;
+  course_code: string;
+  student_id: number;
+  student_name: string;
+  student_email: string;
+  file_url: string;
+  notes: string;
+  status: string;
+  grade: string;
+  feedback: string;
+  submitted_at: string | null;
+}
+
+interface AdminAnnouncementRecord {
+  id: number;
+  course_id: number;
+  course_code: string;
+  course_title: string;
+  title: string;
+  body: string;
+  is_pinned: boolean;
+  created_at: string | null;
+}
+
 export function FacultyAdminDashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
+  const { setSession } = useAuth();
   const [activeTab, setActiveTab] = useState('overview');
   const [statusMsg, setStatusMsg] = useState('');
   const [busyLabel, setBusyLabel] = useState<string | null>(null);
@@ -58,6 +89,8 @@ export function FacultyAdminDashboard({ user, onLogout }: { user: User; onLogout
   const [invites, setInvites] = useState<InviteRecord[]>([]);
   const [usersList, setUsersList] = useState<User[]>([]);
   const [enrollments, setEnrollments] = useState<{ id: number; course_id: number; user_id: number }[]>([]);
+  const [submissions, setSubmissions] = useState<AdminSubmissionRecord[]>([]);
+  const [announcements, setAnnouncements] = useState<AdminAnnouncementRecord[]>([]);
 
   const notify = (msg: string) => {
     setStatusMsg(msg);
@@ -65,7 +98,7 @@ export function FacultyAdminDashboard({ user, onLogout }: { user: User; onLogout
   };
 
   const loadAll = async () => {
-    const [overview, coursesRes, lecturesRes, pubsRes, mod, invList, uList, enrollList] = await Promise.all([
+    const [overview, coursesRes, lecturesRes, pubsRes, mod, invList, uList, enrollList, subList, annList] = await Promise.all([
       apiRequest<{ profile: FacultyProfile; batches: Batch[]; impact_metrics: ImpactMetric[] }>('/api/public/overview'),
       apiRequest<Course[]>('/api/public/courses'),
       apiRequest<Lecture[]>('/api/public/lectures'),
@@ -74,6 +107,8 @@ export function FacultyAdminDashboard({ user, onLogout }: { user: User; onLogout
       apiRequest<InviteRecord[]>('/api/admin/invites'),
       apiRequest<User[]>('/api/admin/users'),
       apiRequest<{ id: number; course_id: number; user_id: number }[]>('/api/admin/enrollments'),
+      apiRequest<AdminSubmissionRecord[]>('/api/admin/submissions').catch(() => []),
+      apiRequest<AdminAnnouncementRecord[]>('/api/admin/announcements').catch(() => []),
     ]);
     setProfile(overview.profile);
     setBatches(overview.batches);
@@ -87,6 +122,8 @@ export function FacultyAdminDashboard({ user, onLogout }: { user: User; onLogout
     setInvites(invList);
     setUsersList(uList);
     setEnrollments(enrollList);
+    setSubmissions(subList);
+    setAnnouncements(annList);
   };
 
   useEffect(() => {
@@ -107,7 +144,7 @@ export function FacultyAdminDashboard({ user, onLogout }: { user: User; onLogout
     { key: 'academics', label: 'Academics CMS', icon: BookOpen },
     { key: 'moderation', label: 'Moderation Queue', icon: ClipboardCheck, badge: pendingCount },
     { key: 'members', label: 'Members & Promotion', icon: Users },
-    { key: 'invites', label: 'Invites (Brevo)', icon: Mail },
+    { key: 'invites', label: 'Member Invites', icon: Mail },
   ];
 
   return (
@@ -124,7 +161,7 @@ export function FacultyAdminDashboard({ user, onLogout }: { user: User; onLogout
         <CryptoLoader
           variant="card"
           label="Decrypting Command Center..."
-          sublabel="Neon DB • Batches, Courses & Moderation"
+          sublabel="Academic Workspace • Batches, Courses & Moderation"
         />
       )}
       {statusMsg && (
@@ -191,7 +228,7 @@ export function FacultyAdminDashboard({ user, onLogout }: { user: User; onLogout
               icon={Mail}
               label="Invites Issued"
               value={invites.length}
-              hint="Brevo onboarding tracker"
+              hint="Member onboarding tracker"
               onClick={() => setActiveTab('invites')}
             />
           </div>
@@ -221,7 +258,7 @@ export function FacultyAdminDashboard({ user, onLogout }: { user: User; onLogout
                 <QuickActionTile
                   icon={Mail}
                   title="Send Student / Alumni Invite"
-                  desc="Email onboarding via Brevo"
+                  desc="Direct email onboarding"
                   onClick={() => setActiveTab('invites')}
                 />
                 <QuickActionTile
@@ -304,14 +341,25 @@ export function FacultyAdminDashboard({ user, onLogout }: { user: User; onLogout
       )}
 
       {activeTab === 'profile' && profile && (
-        <ProfileEditorPanel
-          profile={profile}
-          onChange={setProfile}
-          onSaved={(updated) => {
-            setProfile(updated);
-            notify('Faculty Profile & CV saved to Neon PostgreSQL!');
-          }}
-        />
+        <div className="space-y-6">
+          <ProfileEditorPanel
+            profile={profile}
+            onChange={setProfile}
+            onSaved={(updated) => {
+              setProfile(updated);
+              notify('Faculty Profile & CV saved successfully!');
+            }}
+          />
+          <AccountCredentialsCard
+            currentEmail={user.email}
+            onBusy={setBusyLabel}
+            onUpdated={(token, updatedUser) => {
+              setSession(token, updatedUser);
+              notify(`Account credentials updated (${updatedUser.email})!`);
+            }}
+            onError={notify}
+          />
+        </div>
       )}
 
       {activeTab === 'batches' && (
@@ -330,6 +378,8 @@ export function FacultyAdminDashboard({ user, onLogout }: { user: User; onLogout
           courses={courses}
           lectures={lecturesList}
           publications={publicationsList}
+          submissions={submissions}
+          announcements={announcements}
           onRefresh={loadAll}
           onNotify={notify}
           onBusy={setBusyLabel}
@@ -479,16 +529,70 @@ function ProfileEditorPanel({
             className="w-full rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm"
           />
         </div>
+        <div>
+          <label className="block text-xs font-semibold mb-1">Institution / Affiliation</label>
+          <input
+            value={profile.institution ?? ''}
+            onChange={(e) => onChange({ ...profile, institution: e.target.value })}
+            className="w-full rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold mb-1">Official Email</label>
+          <input
+            value={profile.email ?? ''}
+            onChange={(e) => onChange({ ...profile, email: e.target.value })}
+            className="w-full rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold mb-1">Phone</label>
+          <input
+            value={profile.phone ?? ''}
+            onChange={(e) => onChange({ ...profile, phone: e.target.value })}
+            className="w-full rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm"
+          />
+        </div>
+      </div>
+
+      {/* Academic Researcher IDs */}
+      <div className="rounded-xl border border-[#14213D]/10 bg-[#FAF7F2] p-4 space-y-3">
+        <div className="text-xs font-bold uppercase tracking-wider text-[#8A6A16]">
+          Academic Researcher IDs
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {[
+            { key: 'orcid', label: 'ORCID' },
+            { key: 'scopus', label: 'Scopus ID' },
+            { key: 'wos', label: 'WoS ID' },
+            { key: 'google_scholar', label: 'Google Scholar' },
+            { key: 'vidwan', label: 'Vidwan ID' },
+          ].map((item) => (
+            <div key={item.key}>
+              <label className="block text-[11px] font-semibold text-[#14213D] mb-1">{item.label}</label>
+              <input
+                value={profile.academic_ids?.[item.key] ?? ''}
+                onChange={(e) =>
+                  onChange({
+                    ...profile,
+                    academic_ids: { ...(profile.academic_ids ?? {}), [item.key]: e.target.value },
+                  })
+                }
+                className="w-full rounded-lg border border-[#14213D]/20 bg-white px-2.5 py-1.5 font-mono text-xs"
+              />
+            </div>
+          ))}
+        </div>
       </div>
 
       <div>
-        <label className="block text-xs font-semibold mb-1">Portrait Photo (Cloudinary)</label>
+        <label className="block text-xs font-semibold mb-1">Portrait Photo</label>
         <div className="flex flex-wrap items-center gap-4">
           <input
             value={profile.portrait_url}
             onChange={(e) => onChange({ ...profile, portrait_url: e.target.value })}
             placeholder="https://..."
-            className="flex-1 min-w-[220px] rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm"
+            className="w-full sm:flex-1 sm:min-w-[220px] rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm"
           />
           <CloudinaryUpload
             folder="portraits"
@@ -574,11 +678,122 @@ function ProfileEditorPanel({
         </div>
       </div>
 
+      <details className="rounded-xl border border-[#14213D]/12 bg-[#FAF7F2] p-4">
+        <summary className="cursor-pointer text-xs font-bold uppercase tracking-wider text-[#8A6A16]">
+          Structured CV Sections (Experience, Ph.D. Scholars, Projects, Patents, Memberships — JSON)
+        </summary>
+        <p className="mt-2 text-[11px] text-[#64748B]">
+          Edit any structured CV section below; changes reflect immediately on the public Faculty Profile and Research pages.
+        </p>
+        <textarea
+          rows={10}
+          defaultValue={JSON.stringify(profile.cv_data ?? {}, null, 2)}
+          onBlur={(e) => {
+            try {
+              const parsed = JSON.parse(e.target.value);
+              onChange({ ...profile, cv_data: parsed });
+            } catch {
+              // Keep previous valid JSON if user is still typing
+            }
+          }}
+          className="mt-2 w-full rounded-lg border border-[#14213D]/20 bg-white p-3 font-mono text-xs"
+        />
+      </details>
+
       <button
         type="submit"
         className="rounded-lg bg-[#14213D] px-6 py-2.5 text-sm font-semibold text-[#FAF7F2] hover:bg-[#0C1528]"
       >
-        Save Profile & CV
+        Save Profile &amp; CV
+      </button>
+    </form>
+  );
+}
+
+function AccountCredentialsCard({
+  currentEmail,
+  onBusy,
+  onUpdated,
+  onError,
+}: {
+  currentEmail: string;
+  onBusy: (label: string | null) => void;
+  onUpdated: (token: string, user: User) => void;
+  onError: (msg: string) => void;
+}) {
+  const [newEmail, setNewEmail] = useState(currentEmail);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+
+  const handleUpdate = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      onBusy('Updating Account Credentials...');
+      const res = await apiRequest<{ access_token: string; user: User }>('/api/auth/account', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          current_password: currentPassword,
+          new_email: newEmail.trim() || null,
+          new_password: newPassword.trim() || null,
+        }),
+      });
+      setCurrentPassword('');
+      setNewPassword('');
+      onUpdated(res.access_token, res.user);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to update credentials');
+    } finally {
+      onBusy(null);
+    }
+  };
+
+  return (
+    <form onSubmit={handleUpdate} className="rounded-2xl border border-[#14213D]/12 bg-white p-6 space-y-4">
+      <div>
+        <h2 className="font-editorial text-2xl font-bold text-[#14213D]">Account Login Email &amp; Password</h2>
+        <p className="text-xs text-[#64748B] mt-0.5">
+          Update the email address and password used to sign in to the Faculty Admin portal.
+        </p>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div>
+          <label className="block text-xs font-semibold mb-1">Login Email</label>
+          <input
+            type="email"
+            required
+            value={newEmail}
+            onChange={(e) => setNewEmail(e.target.value)}
+            className="w-full rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold mb-1">Current Password (Required)</label>
+          <input
+            type="password"
+            required
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            placeholder="Verify current password"
+            className="w-full rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold mb-1">New Password (Optional)</label>
+          <input
+            type="password"
+            minLength={6}
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            placeholder="Leave blank to keep current"
+            className="w-full rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm"
+          />
+        </div>
+      </div>
+      <button
+        type="submit"
+        className="rounded-lg bg-[#14213D] px-6 py-2.5 text-sm font-semibold text-[#DFC06B] hover:bg-[#0C1528]"
+      >
+        Update Login Credentials
       </button>
     </form>
   );
@@ -651,7 +866,7 @@ function BatchesAndImpactPanel({
     <div className="grid gap-6 lg:grid-cols-2">
       <form onSubmit={addBatch} className="rounded-2xl border border-[#14213D]/12 bg-white p-6 space-y-4">
         <h2 className="font-editorial text-2xl font-bold text-[#14213D]">Add Teaching Batch</h2>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <input
             type="number"
             value={year}
@@ -777,6 +992,8 @@ function AcademicsCmsPanel({
   courses,
   lectures,
   publications,
+  submissions,
+  announcements,
   onRefresh,
   onNotify,
   onBusy,
@@ -785,10 +1002,20 @@ function AcademicsCmsPanel({
   courses: Course[];
   lectures: Lecture[];
   publications: Publication[];
+  submissions: AdminSubmissionRecord[];
+  announcements: AdminAnnouncementRecord[];
   onRefresh: () => Promise<void>;
   onNotify: (m: string) => void;
   onBusy: (label: string | null) => void;
 }) {
+  const [gradeDrafts, setGradeDrafts] = useState<Record<number, string>>({});
+  const [feedbackDrafts, setFeedbackDrafts] = useState<Record<number, string>>({});
+  const [annCourseId, setAnnCourseId] = useState<number>(courses[0]?.id ?? 1);
+  const [annTitle, setAnnTitle] = useState('');
+  const [annBody, setAnnBody] = useState('');
+  const [annPinned, setAnnPinned] = useState(true);
+  const [manageTab, setManageTab] = useState<'courses' | 'lectures' | 'publications'>('courses');
+  const [manageSearch, setManageSearch] = useState('');
   const [courseBatchIds, setCourseBatchIds] = useState<number[]>(batches[0] ? [batches[0].id] : []);
   const [courseCode, setCourseCode] = useState('');
   const [courseTitle, setCourseTitle] = useState('');
@@ -805,6 +1032,7 @@ function AcademicsCmsPanel({
   const [resType, setResType] = useState('notes');
   const [resFormula, setResFormula] = useState('');
   const [resFileUrl, setResFileUrl] = useState('');
+  const [resDueDate, setResDueDate] = useState('');
 
   const [lecSeries, setLecSeries] = useState('Faculty Lecture Series');
   const [lecTitle, setLecTitle] = useState('');
@@ -868,11 +1096,13 @@ function AcademicsCmsPanel({
           title: resTitle,
           formula: resFormula,
           file_url: resFileUrl,
+          due_date: resType === 'assignment' ? resDueDate : '',
         }),
       });
       setResTitle('');
       setResFormula('');
       setResFileUrl('');
+      setResDueDate('');
       await onRefresh();
       onNotify('Classroom resource added!');
     } finally {
@@ -985,6 +1215,19 @@ function AcademicsCmsPanel({
           </select>
         </div>
         <input required value={resTitle} onChange={(e) => setResTitle(e.target.value)} placeholder="Resource Title" className="w-full rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm" />
+        {resType === 'assignment' && (
+          <div>
+            <label className="block text-[11px] font-semibold text-[#8A6A16] mb-1">
+              Assignment Due Date (Optional)
+            </label>
+            <input
+              type="date"
+              value={resDueDate}
+              onChange={(e) => setResDueDate(e.target.value)}
+              className="w-full rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm"
+            />
+          </div>
+        )}
         <input value={resFormula} onChange={(e) => setResFormula(e.target.value)} placeholder="Optional KaTeX Formula" className="w-full rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm font-mono" />
         <CloudinaryUpload folder="notes" resourceType="raw" accept=".pdf,.ppt,.pptx" label="Upload Notes PDF" onUploaded={setResFileUrl} />
         <button type="submit" className="rounded-lg bg-[#14213D] px-4 py-2 text-xs font-semibold text-white">Add Resource</button>
@@ -1020,37 +1263,319 @@ function AcademicsCmsPanel({
       </form>
 
       {/* Manage Existing Content */}
-      <div className="md:col-span-2 rounded-2xl border border-[#14213D]/12 bg-white p-6 space-y-5">
-        <h3 className="font-editorial text-2xl font-bold text-[#14213D]">Manage Published Content</h3>
-        <div className="grid gap-4 lg:grid-cols-3">
-          <div className="space-y-2">
-            <div className="text-xs font-bold uppercase tracking-wider text-[#8A6A16]">Courses ({courses.length})</div>
-            {courses.map((c) => (
-              <div key={c.id} className="flex items-center justify-between rounded-lg bg-[#FAF7F2] px-3 py-2 text-xs">
-                <span className="truncate font-medium text-[#14213D]">{c.code}: {c.title}</span>
-                <button type="button" onClick={async () => { await apiRequest(`/api/admin/courses/${c.id}`, { method: 'DELETE' }); await onRefresh(); onNotify('Course deleted.'); }} className="text-red-600 p-1"><Trash2 className="h-3.5 w-3.5" /></button>
-              </div>
-            ))}
-          </div>
-          <div className="space-y-2">
-            <div className="text-xs font-bold uppercase tracking-wider text-[#8A6A16]">Lectures ({lectures.length})</div>
-            {lectures.map((l) => (
-              <div key={l.id} className="flex items-center justify-between rounded-lg bg-[#FAF7F2] px-3 py-2 text-xs">
-                <span className="truncate font-medium text-[#14213D]">{l.title}</span>
-                <button type="button" onClick={async () => { await apiRequest(`/api/admin/lectures/${l.id}`, { method: 'DELETE' }); await onRefresh(); onNotify('Lecture deleted.'); }} className="text-red-600 p-1"><Trash2 className="h-3.5 w-3.5" /></button>
-              </div>
-            ))}
-          </div>
-          <div className="space-y-2">
-            <div className="text-xs font-bold uppercase tracking-wider text-[#8A6A16]">Publications ({publications.length})</div>
-            {publications.map((p) => (
-              <div key={p.id} className="flex items-center justify-between rounded-lg bg-[#FAF7F2] px-3 py-2 text-xs">
-                <span className="truncate font-medium text-[#14213D]">{p.title}</span>
-                <button type="button" onClick={async () => { await apiRequest(`/api/admin/publications/${p.id}`, { method: 'DELETE' }); await onRefresh(); onNotify('Publication deleted.'); }} className="text-red-600 p-1"><Trash2 className="h-3.5 w-3.5" /></button>
-              </div>
-            ))}
-          </div>
+      <div className="md:col-span-2 rounded-2xl border border-[#14213D]/12 bg-white p-6 space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h3 className="font-editorial text-2xl font-bold text-[#14213D]">Manage Published Content</h3>
+          <input
+            value={manageSearch}
+            onChange={(e) => setManageSearch(e.target.value)}
+            placeholder="Filter courses, lectures, or publications..."
+            className="w-full sm:w-72 rounded-xl border border-[#14213D]/15 bg-[#FAF7F2] px-3 py-1.5 text-xs text-[#14213D]"
+          />
         </div>
+
+        <div className="flex flex-wrap gap-2 border-b border-[#14213D]/10 pb-3">
+          {[
+            { key: 'courses', label: `Courses (${courses.length})` },
+            { key: 'lectures', label: `Lectures (${lectures.length})` },
+            { key: 'publications', label: `Publications (${publications.length})` },
+          ].map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setManageTab(t.key as 'courses' | 'lectures' | 'publications')}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                manageTab === t.key
+                  ? 'bg-[#14213D] text-[#DFC06B]'
+                  : 'border border-[#14213D]/15 bg-[#FAF7F2] text-[#14213D] hover:border-[#C59B27]'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {manageTab === 'courses' && (
+          <div className="grid gap-2.5 sm:grid-cols-2 max-h-80 overflow-y-auto pr-1">
+            {courses
+              .filter(
+                (c) =>
+                  !manageSearch.trim() ||
+                  c.code.toLowerCase().includes(manageSearch.toLowerCase()) ||
+                  c.title.toLowerCase().includes(manageSearch.toLowerCase()) ||
+                  batchLabelFor(c.batch_id).toLowerCase().includes(manageSearch.toLowerCase()),
+              )
+              .map((c) => (
+                <div key={c.id} className="flex items-center justify-between gap-2 rounded-xl border border-[#14213D]/8 bg-[#FAF7F2] px-3.5 py-2.5 text-xs">
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold text-[#14213D]">
+                      {c.code}: {c.title}
+                    </div>
+                    <div className="truncate text-[11px] text-[#8A6A16] mt-0.5">
+                      {batchLabelFor(c.batch_id)} • {c.resources?.length ?? 0} resource(s)
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await apiRequest(`/api/admin/courses/${c.id}`, { method: 'DELETE' });
+                      await onRefresh();
+                      onNotify('Course deleted.');
+                    }}
+                    className="shrink-0 rounded-lg p-1.5 text-red-600 hover:bg-red-50"
+                    title="Delete Course"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            {courses.length === 0 && (
+              <p className="text-sm text-[#64748B] col-span-2">No courses published yet.</p>
+            )}
+          </div>
+        )}
+
+        {manageTab === 'lectures' && (
+          <div className="grid gap-2.5 sm:grid-cols-2 max-h-80 overflow-y-auto pr-1">
+            {lectures
+              .filter(
+                (l) =>
+                  !manageSearch.trim() ||
+                  l.title.toLowerCase().includes(manageSearch.toLowerCase()),
+              )
+              .map((l) => (
+                <div key={l.id} className="flex items-center justify-between gap-2 rounded-xl border border-[#14213D]/8 bg-[#FAF7F2] px-3.5 py-2.5 text-xs">
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold text-[#14213D]">{l.title}</div>
+                    <div className="truncate text-[11px] text-[#64748B] mt-0.5">
+                      {l.series_type} {l.event_date ? `• ${l.event_date}` : ''}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await apiRequest(`/api/admin/lectures/${l.id}`, { method: 'DELETE' });
+                      await onRefresh();
+                      onNotify('Lecture deleted.');
+                    }}
+                    className="shrink-0 rounded-lg p-1.5 text-red-600 hover:bg-red-50"
+                    title="Delete Lecture"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            {lectures.length === 0 && (
+              <p className="text-sm text-[#64748B] col-span-2">No lectures published yet.</p>
+            )}
+          </div>
+        )}
+
+        {manageTab === 'publications' && (
+          <div className="grid gap-2.5 sm:grid-cols-2 max-h-80 overflow-y-auto pr-1">
+            {publications
+              .filter(
+                (p) =>
+                  !manageSearch.trim() ||
+                  p.title.toLowerCase().includes(manageSearch.toLowerCase()) ||
+                  p.pub_type.toLowerCase().includes(manageSearch.toLowerCase()),
+              )
+              .map((p) => (
+                <div key={p.id} className="flex items-center justify-between gap-2 rounded-xl border border-[#14213D]/8 bg-[#FAF7F2] px-3.5 py-2.5 text-xs">
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold text-[#14213D]">{p.title}</div>
+                    <div className="truncate text-[11px] text-[#8A6A16] mt-0.5">
+                      {p.pub_type} • {p.year}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await apiRequest(`/api/admin/publications/${p.id}`, { method: 'DELETE' });
+                      await onRefresh();
+                      onNotify('Publication deleted.');
+                    }}
+                    className="shrink-0 rounded-lg p-1.5 text-red-600 hover:bg-red-50"
+                    title="Delete Publication"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+          </div>
+        )}
+      </div>
+
+      {/* Course Announcements */}
+      <div className="md:col-span-2 grid gap-6 md:grid-cols-2">
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            try {
+              onBusy('Posting Course Announcement...');
+              await apiRequest('/api/admin/announcements', {
+                method: 'POST',
+                body: JSON.stringify({
+                  course_id: annCourseId,
+                  title: annTitle,
+                  body: annBody,
+                  is_pinned: annPinned,
+                }),
+              });
+              setAnnTitle('');
+              setAnnBody('');
+              await onRefresh();
+              onNotify('Course announcement posted!');
+            } finally {
+              onBusy(null);
+            }
+          }}
+          className="rounded-2xl border border-[#14213D]/12 bg-white p-6 space-y-3"
+        >
+          <h3 className="font-editorial text-xl font-bold text-[#14213D]">Post Course Announcement</h3>
+          <select
+            value={annCourseId}
+            onChange={(e) => setAnnCourseId(Number(e.target.value))}
+            className="w-full rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm"
+          >
+            {courses.map((c) => (
+              <option key={c.id} value={c.id}>{c.code} ({batchLabelFor(c.batch_id)})</option>
+            ))}
+          </select>
+          <input
+            required
+            value={annTitle}
+            onChange={(e) => setAnnTitle(e.target.value)}
+            placeholder="Announcement Title (e.g. Quiz 1 on Friday)"
+            className="w-full rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm"
+          />
+          <textarea
+            rows={2}
+            value={annBody}
+            onChange={(e) => setAnnBody(e.target.value)}
+            placeholder="Details for enrolled students..."
+            className="w-full rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm"
+          />
+          <label className="flex items-center gap-2 text-xs text-[#475569]">
+            <input type="checkbox" checked={annPinned} onChange={(e) => setAnnPinned(e.target.checked)} />
+            Pin notice at top of classroom
+          </label>
+          <button type="submit" className="rounded-lg bg-[#14213D] px-4 py-2 text-xs font-semibold text-white">
+            Publish Announcement
+          </button>
+        </form>
+
+        <div className="rounded-2xl border border-[#14213D]/12 bg-white p-6 space-y-3">
+          <h3 className="font-editorial text-xl font-bold text-[#14213D]">
+            Active Announcements ({announcements.length})
+          </h3>
+          {announcements.length === 0 ? (
+            <p className="text-sm text-[#64748B]">No course announcements posted yet.</p>
+          ) : (
+            <div className="space-y-2 max-h-60 overflow-y-auto">
+              {announcements.map((a) => (
+                <div key={a.id} className="flex items-start justify-between gap-2 rounded-lg bg-[#FAF7F2] px-3 py-2.5 text-xs">
+                  <div>
+                    <div className="font-bold text-[#8A6A16]">
+                      {a.course_code} {a.is_pinned ? '• PINNED' : ''}
+                    </div>
+                    <div className="font-semibold text-[#14213D]">{a.title}</div>
+                    {a.body && <div className="text-[#475569]">{a.body}</div>}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await apiRequest(`/api/admin/announcements/${a.id}`, { method: 'DELETE' });
+                      await onRefresh();
+                      onNotify('Announcement deleted.');
+                    }}
+                    className="text-red-600 p-1"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Student Assignment Submissions Review */}
+      <div className="md:col-span-2 rounded-2xl border border-[#14213D]/12 bg-white p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="font-editorial text-2xl font-bold text-[#14213D]">
+            Student Assignment Submissions ({submissions.length})
+          </h3>
+        </div>
+        {submissions.length === 0 ? (
+          <p className="text-sm text-[#64748B]">No assignment solutions submitted by students yet.</p>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            {submissions.map((sub) => (
+              <div key={sub.id} className="rounded-xl border border-[#14213D]/10 bg-[#FAF7F2] p-4 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-[#8A6A16]">
+                    {sub.course_code} • {sub.assignment_title}
+                  </span>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 font-semibold uppercase ${
+                      sub.status === 'reviewed'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {sub.status}{sub.grade ? ` • ${sub.grade}` : ''}
+                  </span>
+                </div>
+                <div className="font-semibold text-[#14213D]">
+                  {sub.student_name} <span className="font-normal text-[#64748B]">({sub.student_email})</span>
+                </div>
+                {sub.notes && <p className="text-[#475569] italic">&ldquo;{sub.notes}&rdquo;</p>}
+                {sub.file_url && (
+                  <a href={sub.file_url} target="_blank" rel="noreferrer" className="inline-block font-semibold text-[#14213D] underline">
+                    Open Student Solution PDF →
+                  </a>
+                )}
+                <div className="grid grid-cols-3 gap-2 pt-1">
+                  <input
+                    value={gradeDrafts[sub.id] ?? sub.grade}
+                    onChange={(e) => setGradeDrafts((p) => ({ ...p, [sub.id]: e.target.value }))}
+                    placeholder="Grade (e.g. A+)"
+                    className="rounded-lg border border-[#14213D]/20 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    value={feedbackDrafts[sub.id] ?? sub.feedback}
+                    onChange={(e) => setFeedbackDrafts((p) => ({ ...p, [sub.id]: e.target.value }))}
+                    placeholder="Faculty feedback..."
+                    className="col-span-2 rounded-lg border border-[#14213D]/20 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      onBusy('Saving Review & Sending Alert...');
+                      await apiRequest(`/api/admin/submissions/${sub.id}/review`, {
+                        method: 'PATCH',
+                        body: JSON.stringify({
+                          grade: gradeDrafts[sub.id] ?? sub.grade,
+                          feedback: feedbackDrafts[sub.id] ?? sub.feedback,
+                        }),
+                      });
+                      await onRefresh();
+                      onNotify(`Reviewed ${sub.student_name}'s submission & notified via email!`);
+                    } finally {
+                      onBusy(null);
+                    }
+                  }}
+                  className="rounded-lg bg-[#14213D] px-3 py-1.5 text-xs font-semibold text-[#DFC06B]"
+                >
+                  Save Review &amp; Notify
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -1146,6 +1671,51 @@ function InvitesPanel({
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<'student' | 'alumni'>('student');
   const [batchId, setBatchId] = useState<number | ''>('');
+  const [excelFile, setExcelFile] = useState<File | null>(null);
+  const [bulkBatchId, setBulkBatchId] = useState<number | ''>('');
+  const [bulkRole, setBulkRole] = useState<'student' | 'alumni'>('student');
+
+  const downloadTemplate = async () => {
+    const token = localStorage.getItem('namitra_token');
+    const res = await fetch(`${API_BASE}/api/admin/invites/template.xlsx`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) return onNotify('Could not download Excel template');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'namitra-invites-template.xlsx';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const sendBulkExcel = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!excelFile) return;
+    try {
+      onBusy('Importing Excel & Dispatching Invites...');
+      const fd = new FormData();
+      fd.append('file', excelFile);
+      if (bulkBatchId !== '') fd.append('batch_id', String(bulkBatchId));
+      fd.append('default_role', bulkRole);
+      const token = localStorage.getItem('namitra_token');
+      const res = await fetch(`${API_BASE}/api/admin/invites/bulk-excel`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Bulk Excel invite failed');
+      setExcelFile(null);
+      await onRefresh();
+      onNotify(`Bulk Excel complete: ${data.invited_count} invited, ${data.skipped_count} skipped.`);
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Bulk Excel invite failed');
+    } finally {
+      onBusy(null);
+    }
+  };
 
   const sendInvite = async (e: FormEvent) => {
     e.preventDefault();
@@ -1163,7 +1733,7 @@ function InvitesPanel({
       setEmail('');
       setFullName('');
       await onRefresh();
-      onNotify(`Invite sent! Brevo status: ${res.email_status?.status ?? 'queued'}`);
+      onNotify(`Invite sent! Delivery status: ${res.email_status?.status ?? 'queued'}`);
     } finally {
       onBusy(null);
     }
@@ -1172,7 +1742,7 @@ function InvitesPanel({
   return (
     <div className="grid gap-6 lg:grid-cols-12">
       <form onSubmit={sendInvite} className="lg:col-span-5 rounded-2xl border border-[#14213D]/12 bg-white p-6 space-y-4">
-        <h2 className="font-editorial text-2xl font-bold text-[#14213D]">Send Invite via Brevo</h2>
+        <h2 className="font-editorial text-2xl font-bold text-[#14213D]">Send Member Invite</h2>
 
         <div>
           <label className="block text-xs font-semibold text-[#14213D] mb-1.5">Invite As</label>
@@ -1212,6 +1782,57 @@ function InvitesPanel({
         </select>
         <button type="submit" className="inline-flex items-center gap-2 rounded-lg bg-[#14213D] px-5 py-2.5 text-sm font-semibold text-white">
           <UserCheck className="h-4 w-4" /> Send {role === 'alumni' ? 'Alumni' : 'Student'} Invite
+        </button>
+      </form>
+
+      {/* Bulk Excel (.xlsx) Invite */}
+      <form onSubmit={sendBulkExcel} className="lg:col-span-5 rounded-2xl border border-[#14213D]/12 bg-white p-6 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-editorial text-2xl font-bold text-[#14213D]">Bulk Excel (.xlsx) Invite</h2>
+          <button
+            type="button"
+            onClick={downloadTemplate}
+            className="text-xs font-semibold text-[#8A6A16] hover:underline"
+          >
+            Download Sample .xlsx
+          </button>
+        </div>
+        <p className="text-xs text-[#64748B]">
+          Upload an Excel sheet with columns <code className="font-mono">full_name</code>, <code className="font-mono">email</code>, and optional <code className="font-mono">role</code>.
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          <select
+            value={bulkRole}
+            onChange={(e) => setBulkRole(e.target.value as 'student' | 'alumni')}
+            className="rounded-lg border border-[#14213D]/20 px-3 py-2 text-xs"
+          >
+            <option value="student">Default: Student</option>
+            <option value="alumni">Default: Alumni</option>
+          </select>
+          <select
+            value={bulkBatchId}
+            onChange={(e) => setBulkBatchId(e.target.value ? Number(e.target.value) : '')}
+            className="rounded-lg border border-[#14213D]/20 px-3 py-2 text-xs"
+          >
+            <option value="">No Batch</option>
+            {batches.map((b) => (
+              <option key={b.id} value={b.id}>{b.label}{b.program ? ` • ${b.program}` : ''}</option>
+            ))}
+          </select>
+        </div>
+        <input
+          type="file"
+          accept=".xlsx,.xlsm"
+          required
+          onChange={(e) => setExcelFile(e.target.files?.[0] ?? null)}
+          className="w-full rounded-lg border border-dashed border-[#14213D]/25 bg-[#FAF7F2] px-3 py-2.5 text-xs"
+        />
+        <button
+          type="submit"
+          disabled={!excelFile}
+          className="inline-flex items-center gap-2 rounded-lg bg-[#14213D] px-5 py-2.5 text-sm font-semibold text-[#DFC06B] disabled:opacity-40"
+        >
+          <Plus className="h-4 w-4" /> Send Bulk Excel Invites
         </button>
       </form>
 
@@ -1353,7 +1974,7 @@ function MembersPromotionPanel({
               setEnrollUserId(e.target.value ? Number(e.target.value) : '');
               setEnrollCourseId('');
             }}
-            className="rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm min-w-[220px]"
+            className="w-full sm:w-auto sm:min-w-[220px] rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm"
           >
             <option value="">Select Student...</option>
             {studentsOnly.map((s) => {
@@ -1368,7 +1989,7 @@ function MembersPromotionPanel({
           <select
             value={enrollCourseId}
             onChange={(e) => setEnrollCourseId(e.target.value ? Number(e.target.value) : '')}
-            className="rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm min-w-[240px]"
+            className="w-full sm:w-auto sm:min-w-[240px] rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm"
           >
             <option value="">Select Course...</option>
             {availableCoursesForStudent.map((c) => {
@@ -1433,7 +2054,7 @@ function MembersPromotionPanel({
           <select
             value={selectedBatchId}
             onChange={(e) => setSelectedBatchId(e.target.value ? Number(e.target.value) : '')}
-            className="rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm min-w-[240px]"
+            className="w-full sm:w-auto sm:min-w-[240px] rounded-lg border border-[#14213D]/20 px-3 py-2 text-sm"
           >
             <option value="">Select Batch to Graduate...</option>
             {batches.map((b) => (

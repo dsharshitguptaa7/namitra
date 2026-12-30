@@ -216,7 +216,14 @@ export function CryptoSplash({ onDone }: { onDone?: () => void }) {
     >
       <div className="bg-lattice pointer-events-none absolute inset-0 opacity-30" />
       <div className="relative z-10 flex w-full max-w-md flex-col items-center px-6 text-center space-y-5">
-        <CipherWheel size={96} tone="light" />
+        <div className="relative flex items-center justify-center">
+          <CipherWheel size={108} tone="light" />
+          <img
+            src="/namitra-logo.svg"
+            alt="NAMITRA Logo"
+            className="absolute h-10 w-10 rounded-full object-cover border border-[#DFC06B]/70 shadow-md"
+          />
+        </div>
 
         <div className="space-y-1.5">
           <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-[#DFC06B]/80">

@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, JSON, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
@@ -78,7 +78,26 @@ class MentorshipRequest(Base):
     message: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(30), default='pending')  # pending | accepted | declined
     mentor_note: Mapped[str] = mapped_column(Text, default='')
+    session_time: Mapped[str] = mapped_column(String(120), default='')
+    meeting_link: Mapped[str] = mapped_column(String(500), default='')
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class AlumniPost(Base):
+    __tablename__ = 'alumni_posts'
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    author_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'))
+    author_name: Mapped[str] = mapped_column(String(150))
+    author_headline: Mapped[str] = mapped_column(String(220), default='')
+    batch_label: Mapped[str] = mapped_column(String(60), default='')
+    post_type: Mapped[str] = mapped_column(String(40), default='Update')  # Update | Opportunity | Internship | PhD | Achievement
+    title: Mapped[str] = mapped_column(String(240))
+    content: Mapped[str] = mapped_column(Text)
+    image_url: Mapped[str] = mapped_column(String(500), default='')
+    external_link: Mapped[str] = mapped_column(String(500), default='')
+    liked_by: Mapped[list[int]] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -16,17 +16,18 @@ import { Link } from 'react-router-dom';
 import { apiRequest, type OverviewResponse } from '../api/client';
 import { CipherWheel } from '../components/CryptoLoader';
 import { CryptoPlayground } from '../components/CryptoPlayground';
+import { HeroCryptoCanvas } from '../components/HeroCryptoCanvas';
 import { MathFormula } from '../components/MathFormula';
 
 const HERO_SHELL = {
   brand: 'NAMITRA',
-  name: 'Prof. Namita Tiwari',
-  title: 'Professor of Cryptography & Mathematics',
+  name: 'Dr. Namita Tiwari',
+  title: 'Professor, Department of Mathematics & Dean, Research and Development',
   tagline: 'Beyond the Classroom, Building Connections for Life.',
   hindi_motto: 'विद्या ददाति विनयं — शिक्षा केवल ज्ञान नहीं, पीढ़ियों को जोड़ने का सेतु है।',
   short_bio:
-    'Dedicated to making abstract algebra, number theory, and modern cryptography intuitive, rigorous, and deeply connected to real-world security and lifelong mentorship.',
-  portrait_url: '',
+    'Professor of Mathematics and Dean, Research and Development at CSJM University, Kanpur, with over 14 years of teaching and research experience in cryptography and post-quantum security.',
+  portrait_url: '/namita-portrait.jpg',
   years_experience: '14+ yrs',
 };
 
@@ -60,7 +61,8 @@ export function HomePage() {
     <div>
       {/* 1. HERO SECTION */}
       <section className="bg-lattice relative overflow-hidden border-b border-[#14213D]/10">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+        <HeroCryptoCanvas />
+        <div className="relative z-10 mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
           <div className="grid items-center gap-12 lg:grid-cols-12">
             <div className="lg:col-span-7 space-y-6">
               <div className="inline-flex items-center gap-2 rounded-full border border-[#C59B27]/40 bg-[#C59B27]/10 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8A6A16]">
@@ -84,17 +86,17 @@ export function HomePage() {
                 </p>
               )}
 
-              <div className="flex flex-wrap items-center gap-4 pt-2">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 pt-2">
                 <Link
                   to="/batches"
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#14213D] px-6 py-3 text-sm font-semibold text-[#FAF7F2] shadow-md transition-all hover:bg-[#0C1528]"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#14213D] px-6 py-3 text-sm font-semibold text-[#FAF7F2] shadow-md transition-all hover:bg-[#0C1528]"
                 >
                   Explore Teaching Legacy
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
                   to="/portal"
-                  className="inline-flex items-center gap-2 rounded-lg border border-[#14213D]/25 bg-white/80 px-6 py-3 text-sm font-semibold text-[#14213D] transition-all hover:border-[#14213D] hover:bg-white"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#14213D]/25 bg-white/80 px-6 py-3 text-sm font-semibold text-[#14213D] transition-all hover:border-[#14213D] hover:bg-white"
                 >
                   Student & Alumni Portal
                 </Link>
@@ -103,8 +105,8 @@ export function HomePage() {
 
             {/* Faculty Portrait & Mathematical Signature Card */}
             <div className="lg:col-span-5">
-              <div className="relative rounded-2xl border border-[#14213D]/15 bg-white p-6 shadow-xl">
-                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-gradient-to-br from-[#14213D] via-[#1B2C4E] to-[#0C1528] p-6 text-[#FAF7F2] flex flex-col justify-between">
+              <div className="rounded-2xl border border-[#14213D]/15 bg-white p-4 sm:p-6 shadow-xl">
+                <div className="relative min-h-[260px] sm:aspect-[4/3] w-full overflow-hidden rounded-xl bg-gradient-to-br from-[#14213D] via-[#1B2C4E] to-[#0C1528] p-5 sm:p-6 text-[#FAF7F2] flex flex-col justify-between gap-4">
                   <div className="pointer-events-none absolute -right-10 -bottom-10 opacity-15">
                     <CipherWheel size={180} tone="light" />
                   </div>
@@ -115,20 +117,16 @@ export function HomePage() {
                     <span className="font-mono text-xs text-slate-300">Z_p* • Lattice • ECC</span>
                   </div>
 
-                  <div className="my-auto text-center space-y-2">
-                    {profile.portrait_url ? (
+                  <div className="my-auto text-center space-y-2.5">
+                    <div className="mx-auto h-28 w-28 overflow-hidden rounded-full border-2 border-[#C59B27] bg-[#0C1528] ring-4 ring-[#C59B27]/20 shadow-lg">
                       <img
-                        src={profile.portrait_url}
+                        src={profile.portrait_url || '/namita-portrait.jpg'}
                         alt={profile.name}
-                        className="mx-auto h-24 w-24 rounded-full object-cover border-2 border-[#C59B27]"
+                        className="h-full w-full object-cover object-top scale-110"
                       />
-                    ) : (
-                      <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#C59B27] bg-[#FAF7F2]/10 font-editorial text-3xl font-bold text-[#DFC06B]">
-                        NT
-                      </div>
-                    )}
+                    </div>
                     <div className="font-editorial text-2xl font-bold text-white">{profile.name}</div>
-                    <div className="text-xs text-slate-300">{profile.title}</div>
+                    <div className="text-xs text-slate-300 leading-relaxed max-w-xs mx-auto">{profile.title}</div>
                   </div>
 
                   <div className="rounded-lg bg-white/10 px-3 py-2 text-center text-xs text-[#DFC06B] backdrop-blur-sm">

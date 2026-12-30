@@ -1,4 +1,4 @@
-import { ExternalLink, LogOut, Menu, ShieldCheck, X, type LucideIcon } from 'lucide-react';
+import { ExternalLink, LogOut, Menu, X, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { User } from '../api/client';
@@ -37,9 +37,11 @@ export function DashboardLayout({
       <div className="space-y-6">
         {/* Brand + User */}
         <div className="flex items-center gap-3 border-b border-white/10 pb-5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#C59B27] to-[#9B7818] text-[#0C1528] shadow-md">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
+          <img
+            src="/namitra-logo.svg"
+            alt="NAMITRA Logo"
+            className="h-11 w-11 shrink-0 rounded-full object-cover border border-[#C59B27]/50 shadow-md"
+          />
           <div className="min-w-0">
             <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#DFC06B]">
               NAMITRA • {roleTitle}
@@ -117,9 +119,19 @@ export function DashboardLayout({
       {/* Mobile Drawer */}
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="w-72 shrink-0 shadow-2xl">{sidebarContent}</div>
+          <div className="relative h-full w-72 max-w-[85vw] shrink-0 overflow-y-auto shadow-2xl">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(false)}
+              className="absolute right-3 top-4 z-10 rounded-lg p-1.5 text-slate-300 hover:bg-white/10 hover:text-white"
+              aria-label="Close Dashboard Menu"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            {sidebarContent}
+          </div>
           <div
-            className="flex-1 bg-black/40 backdrop-blur-xs"
+            className="flex-1 bg-black/45 backdrop-blur-xs"
             onClick={() => setMobileNavOpen(false)}
           />
         </div>
@@ -128,34 +140,34 @@ export function DashboardLayout({
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Utility Bar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#14213D]/10 bg-[#FAF7F2]/90 px-4 py-3.5 backdrop-blur-md sm:px-8">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[#14213D]/10 bg-[#FAF7F2]/90 px-4 py-3.5 backdrop-blur-md sm:px-8">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileNavOpen(!mobileNavOpen)}
-              className="rounded-lg p-1.5 text-[#14213D] hover:bg-[#F3EDE2] lg:hidden"
+              className="shrink-0 rounded-lg p-1.5 text-[#14213D] hover:bg-[#F3EDE2] lg:hidden"
               aria-label="Toggle Dashboard Menu"
             >
               {mobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
-            <div>
+            <div className="min-w-0">
               <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#8A6A16]">
                 {roleTitle}
               </div>
-              <div className="font-editorial text-xl font-bold text-[#14213D] leading-tight">
+              <div className="truncate font-editorial text-lg font-bold text-[#14213D] leading-tight sm:text-xl">
                 {activeLabel}
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-800 sm:inline-flex">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              Neon DB Live
+              Portal Live
             </span>
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#14213D]/15 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#14213D] shadow-xs transition-colors hover:border-[#14213D]"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#14213D]/15 bg-white px-3 py-1.5 text-xs font-semibold text-[#14213D] shadow-xs transition-colors hover:border-[#14213D] sm:px-3.5"
             >
               <span>Public Site</span>
               <ExternalLink className="h-3 w-3" />

@@ -38,6 +38,7 @@ class ClassroomResource(Base):
     formula: Mapped[str] = mapped_column(Text, default='')
     file_url: Mapped[str] = mapped_column(String(500), default='')
     video_url: Mapped[str] = mapped_column(String(500), default='')
+    due_date: Mapped[str] = mapped_column(String(40), default='')
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     course: Mapped[Course] = relationship(back_populates='resources')
@@ -94,4 +95,32 @@ class CourseEnrollment(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     course_id: Mapped[int] = mapped_column(ForeignKey('courses.id', ondelete='CASCADE'))
     user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AssignmentSubmission(Base):
+    __tablename__ = 'assignment_submissions'
+    __table_args__ = (UniqueConstraint('resource_id', 'student_id', name='uq_assignment_student'),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    resource_id: Mapped[int] = mapped_column(ForeignKey('classroom_resources.id', ondelete='CASCADE'))
+    course_id: Mapped[int] = mapped_column(ForeignKey('courses.id', ondelete='CASCADE'))
+    student_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'))
+    file_url: Mapped[str] = mapped_column(String(500))
+    notes: Mapped[str] = mapped_column(Text, default='')
+    status: Mapped[str] = mapped_column(String(30), default='submitted')  # submitted | reviewed
+    grade: Mapped[str] = mapped_column(String(40), default='')
+    feedback: Mapped[str] = mapped_column(Text, default='')
+    submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class CourseAnnouncement(Base):
+    __tablename__ = 'course_announcements'
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey('courses.id', ondelete='CASCADE'))
+    title: Mapped[str] = mapped_column(String(220))
+    body: Mapped[str] = mapped_column(Text, default='')
+    is_pinned: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
