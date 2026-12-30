@@ -217,13 +217,13 @@ async def seed_cv():
         if profile is None:
             profile = FacultyProfile(
                 brand='NAMITRA',
-                name='Dr. Namita Tiwari',
+                name='Prof. Namita Tiwari',
                 title='Professor, Department of Mathematics & Dean, Research and Development',
                 tagline='Cryptography, Post-Quantum Security & Mathematical Thinking — Connecting Generations of Learners.',
             )
             db.add(profile)
 
-        profile.name = 'Dr. Namita Tiwari'
+        profile.name = 'Prof. Namita Tiwari'
         profile.title = 'Professor, Department of Mathematics & Dean, Research and Development'
         profile.institution = 'School of Basic Sciences, CSJM University, Kanpur, India'
         profile.email = 'namitatiwari@csjmu.ac.in'

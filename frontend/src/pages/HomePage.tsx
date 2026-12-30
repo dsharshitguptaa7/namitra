@@ -21,7 +21,7 @@ import { MathFormula } from '../components/MathFormula';
 
 const HERO_SHELL = {
   brand: 'NAMITRA',
-  name: 'Dr. Namita Tiwari',
+  name: 'Prof. Namita Tiwari',
   title: 'Professor, Department of Mathematics & Dean, Research and Development',
   tagline: 'Beyond the Classroom, Building Connections for Life.',
   hindi_motto: 'विद्या ददाति विनयं — शिक्षा केवल ज्ञान नहीं, पीढ़ियों को जोड़ने का सेतु है।',

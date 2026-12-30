@@ -60,7 +60,7 @@ export function Footer() {
 
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-slate-400 md:flex-row">
           <div>
-            © {new Date().getFullYear()} NAMITRA — Dr. Namita Tiwari. Teaching • Learning • Research • Connections • Impact.
+            © {new Date().getFullYear()} NAMITRA — Prof. Namita Tiwari. Teaching • Learning • Research • Connections • Impact.
           </div>
           <div className="text-center md:text-right">
             A humble token of gratitude — crafted by{' '}
