@@ -25,9 +25,13 @@ async def db_network_exception_handler(request: Request, exc: Exception):
         },
     )
 
+cors_origins = [o.strip().rstrip('/') for o in settings.frontend_url.split(',') if o.strip()]
+if 'http://localhost:5173' not in cors_origins:
+    cors_origins.append('http://localhost:5173')
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.frontend_url, 'http://localhost:5173'],
+    allow_origins=cors_origins,
     allow_credentials=True,
     allow_methods=['*'],
     allow_headers=['*'],

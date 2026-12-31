@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -204,4 +205,127 @@ async def search_living_archive(q: str = Query('', max_length=120), db: AsyncSes
         'presentations': [PresentationOut.model_validate(p) for p in presentations],
         'publications': [PublicationOut.model_validate(p) for p in publications],
         'initiatives': [InitiativeOut.model_validate(i) for i in initiatives],
+    }
+
+
+class ChatQueryIn(BaseModel):
+    message: str
+
+
+@router.post('/chat')
+async def chat_with_namitra(payload: ChatQueryIn, db: AsyncSession = Depends(get_db)):
+    q = payload.message.strip().lower()
+    if not q:
+        return {
+            'reply': 'Ask me anything about Prof. Namita Tiwari, her cryptography research, CV, courses, batches, alumni mentors, or how to use NAMITRA!',
+            'links': [{'label': 'Faculty Profile', 'to': '/about'}],
+        }
+
+    profile = await db.scalar(select(FacultyProfile))
+    cv = (profile.cv_data if profile and profile.cv_data else {}) or {}
+
+    # 1. Ph.D. Supervision
+    if any(k in q for k in ('phd', 'ph.d', 'scholar', 'doctoral', 'supervis')):
+        scholars = cv.get('phd_scholars', [])
+        names = ', '.join(f"{s['name']} ({s['status']})" for s in scholars)
+        return {
+            'reply': f"Prof. Namita Tiwari supervises {len(scholars)} Ph.D. scholars at CSJM University, Kanpur (2 awarded in 2026, 4 ongoing): {names}.",
+            'links': [{'label': 'View Ph.D. Scholars', 'to': '/about'}],
+        }
+
+    # 2. Patents & Funded Projects
+    if any(k in q for k in ('patent', 'project', 'dst', 'c3ihub', 'funding', 'grant')):
+        projects = cv.get('research_projects', [])
+        patents = cv.get('patents', [])
+        proj_str = '; '.join(f"{p['title']} ({p['agency']}, {p['amount']})" for p in projects)
+        return {
+            'reply': f"Prof. Tiwari holds {len(patents)} Indian patent applications (14 published, 3 under filing) and serves as Principal Investigator on {len(projects)} funded projects (₹10.5 L total): {proj_str}.",
+            'links': [{'label': 'Explore Patents & Projects', 'to': '/research'}],
+        }
+
+    # 3. Research & Publications
+    if any(k in q for k in ('research', 'paper', 'publication', 'journal', 'book', 'conference', 'post-quantum', 'ntru', 'ecdlp', 'signature', 'lattice')):
+        pubs = (await db.scalars(select(Publication).order_by(Publication.year.desc()))).all()
+        matched = [
+            p for p in pubs
+            if any(w in (p.title + ' ' + p.abstract + ' ' + p.venue).lower() for w in q.split() if len(w) > 3)
+        ]
+        sample = matched[:3] if matched else pubs[:3]
+        titles = ' | '.join(f"“{p.title}” ({p.year})" for p in sample)
+        return {
+            'reply': f"Prof. Namita Tiwari has 66 total publications (21 SCI/Scopus journals, 33 international conferences, 9 book chapters, 3 books). Key highlights: {titles}.",
+            'links': [{'label': 'Browse Publications', 'to': '/research'}],
+        }
+
+    # 4. Courses, Notes & Assignments
+    if any(k in q for k in ('course', 'class', 'note', 'assignment', 'syllabus', 'submit', 'batch')):
+        batches = (await db.scalars(select(Batch).order_by(Batch.start_year.desc()))).all()
+        courses = (await db.scalars(select(Course).order_by(Course.id))).all()
+        b_list = ', '.join(f"{b.label} ({b.program})" for b in batches[:4])
+        c_list = ', '.join(f"{c.code}: {c.title}" for c in courses[:4])
+        return {
+            'reply': (
+                f"Currently {len(batches)} batches ({b_list}) and {len(courses)} courses ({c_list}) are active. "
+                "Students enrolled by Prof. Tiwari can view course notes, pinned announcements, due dates, and submit assignment PDFs inside Portal → Classrooms & Notes."
+            ),
+            'links': [
+                {'label': 'Courses Designed', 'to': '/courses'},
+                {'label': 'Open Student Portal', 'to': '/portal'},
+            ],
+        }
+
+    # 5. Alumni & Mentorship
+    if any(k in q for k in ('alumni', 'mentor', 'feed', 'internship', 'career', 'session')):
+        alumni = (
+            await db.scalars(
+                select(AlumniProfile).where(AlumniProfile.status == 'approved', AlumniProfile.consent_public.is_(True))
+            )
+        ).all()
+        names = ', '.join(f"{a.name} ({a.organization})" for a in alumni[:3])
+        return {
+            'reply': (
+                f"NAMITRA connects {len(alumni)}+ verified alumni mentors (including {names}). "
+                "Students can browse the Alumni Feed (Mini-LinkedIn) for internships & Ph.D. openings, or book 1:1 mentorship sessions inside the Student Workspace."
+            ),
+            'links': [
+                {'label': 'Alumni Directory', 'to': '/alumni'},
+                {'label': 'Mentorship Connect', 'to': '/mentorship'},
+            ],
+        }
+
+    # 6. Portal, Login, Invite, Reset Password
+    if any(k in q for k in ('login', 'sign in', 'portal', 'invite', 'password', 'reset', 'join', 'register')):
+        return {
+            'reply': (
+                "NAMITRA is an invite-only academic community. Click 'Student / Alumni Portal' in the top bar to sign in, accept your email invite link, or use 'Forgot password?' to receive a 30-minute reset link."
+            ),
+            'links': [{'label': 'Go to Portal', 'to': '/portal'}],
+        }
+
+    # 7. Cryptography Lab
+    if any(k in q for k in ('crypto', 'cipher', 'rsa', 'diffie', 'hellman', 'hash', 'avalanche', 'lab')):
+        return {
+            'reply': (
+                "On the Home page, try the Interactive Cryptography Lab featuring 4 live tools: Modular Shift Cipher, Diffie–Hellman Key Exchange, RSA Digital Signature (with tamper simulation), and Hash Avalanche Diffusion!"
+            ),
+            'links': [{'label': 'Open Home & Crypto Lab', 'to': '/'}],
+        }
+
+    # 8. Profile / CV / Contact / Default
+    if profile:
+        ids = profile.academic_ids or {}
+        return {
+            'reply': (
+                f"{profile.name} is {profile.title} at {profile.institution or 'CSJM University, Kanpur'}, with {profile.years_experience} of teaching & research experience. "
+                f"Contact: {profile.email or 'namitatiwari@csjmu.ac.in'} | ORCID: {ids.get('orcid', '0000-0002-9039-5696')}."
+            ),
+            'links': [
+                {'label': 'Full Faculty Profile & CV', 'to': '/about'},
+                {'label': 'Research & Patents', 'to': '/research'},
+            ],
+        }
+
+    return {
+        'reply': 'Welcome to NAMITRA! Ask me about Prof. Namita Tiwari’s CV, publications, patents, Ph.D. scholars, courses, alumni mentors, or portal access.',
+        'links': [{'label': 'Explore Faculty Profile', 'to': '/about'}],
     }

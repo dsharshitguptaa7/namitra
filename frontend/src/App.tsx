@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { CryptoSplash } from './components/CryptoLoader';
 import { Footer } from './components/Footer';
+import { NamitraChatbot } from './components/NamitraChatbot';
 import { Navbar } from './components/Navbar';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AboutPage } from './pages/AboutPage';
@@ -50,6 +51,7 @@ function AppShell() {
         </Routes>
       </main>
       {!isDashboardView && <Footer />}
+      <NamitraChatbot />
     </div>
   );
 }
