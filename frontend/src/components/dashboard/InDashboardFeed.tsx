@@ -163,10 +163,16 @@ export function InDashboardFeed({ user }: { user: User }) {
           <button
             type="submit"
             disabled={posting}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#14213D] px-5 py-2.5 text-xs font-semibold text-[#DFC06B] hover:bg-[#0C1528] disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#14213D] px-5 py-2.5 text-xs font-semibold text-[#DFC06B] hover:bg-[#0C1528] disabled:opacity-70"
           >
-            <Send className="h-3.5 w-3.5" />
-            {posting ? 'Publishing...' : 'Publish to Network Feed'}
+            {posting ? (
+              <CryptoLoader variant="inline" label="Publishing..." />
+            ) : (
+              <>
+                <Send className="h-3.5 w-3.5" />
+                <span>Publish to Network Feed</span>
+              </>
+            )}
           </button>
         </form>
       )}

@@ -12,7 +12,7 @@ import {
 import { useEffect, useState, type FormEvent } from 'react';
 import { apiRequest, type User } from '../../api/client';
 import { CloudinaryUpload } from '../../components/CloudinaryUpload';
-import { CipherWheel } from '../../components/CryptoLoader';
+import { CipherWheel, CryptoLoader } from '../../components/CryptoLoader';
 import { DashboardLayout, type DashboardNavItem } from '../../components/DashboardLayout';
 import { InDashboardAlumni } from '../../components/dashboard/InDashboardAlumni';
 import { InDashboardClassrooms } from '../../components/dashboard/InDashboardClassrooms';
@@ -45,6 +45,7 @@ export function StudentDashboard({ user, onLogout }: { user: User; onLogout: () 
   const [consent, setConsent] = useState(true);
 
   const [requests, setRequests] = useState<MentorshipReq[]>([]);
+  const [busyLabel, setBusyLabel] = useState<string | null>(null);
 
   const loadRequests = () => {
     apiRequest<MentorshipReq[]>('/api/community/mentorship').then(setRequests).catch(console.error);
@@ -61,39 +62,49 @@ export function StudentDashboard({ user, onLogout }: { user: User; onLogout: () 
 
   const submitPresentation = async (e: FormEvent) => {
     e.preventDefault();
-    await apiRequest('/api/community/presentations', {
-      method: 'POST',
-      body: JSON.stringify({
-        student_name: user.full_name,
-        batch_label: batchLabel,
-        subject,
-        category: 'Research',
-        title,
-        abstract,
-        file_url: fileUrl,
-        consent_public: true,
-      }),
-    });
-    setTitle('');
-    setAbstract('');
-    setFileUrl('');
-    notify('Presentation submitted for Faculty Admin review!');
+    setBusyLabel('Encrypting & Submitting Presentation...');
+    try {
+      await apiRequest('/api/community/presentations', {
+        method: 'POST',
+        body: JSON.stringify({
+          student_name: user.full_name,
+          batch_label: batchLabel,
+          subject,
+          category: 'Research',
+          title,
+          abstract,
+          file_url: fileUrl,
+          consent_public: true,
+        }),
+      });
+      setTitle('');
+      setAbstract('');
+      setFileUrl('');
+      notify('Presentation submitted for Faculty Admin review!');
+    } finally {
+      setBusyLabel(null);
+    }
   };
 
   const submitFeedback = async (e: FormEvent) => {
     e.preventDefault();
-    await apiRequest('/api/community/testimonials', {
-      method: 'POST',
-      body: JSON.stringify({
-        batch_label: batchLabel,
-        course_name: courseName,
-        quote,
-        consent_public: consent,
-      }),
-    });
-    setCourseName('');
-    setQuote('');
-    notify('Feedback submitted for Faculty Admin review!');
+    setBusyLabel('Submitting Course Feedback...');
+    try {
+      await apiRequest('/api/community/testimonials', {
+        method: 'POST',
+        body: JSON.stringify({
+          batch_label: batchLabel,
+          course_name: courseName,
+          quote,
+          consent_public: consent,
+        }),
+      });
+      setCourseName('');
+      setQuote('');
+      notify('Feedback submitted for Faculty Admin review!');
+    } finally {
+      setBusyLabel(null);
+    }
   };
 
   const navItems: DashboardNavItem[] = [
@@ -118,6 +129,7 @@ export function StudentDashboard({ user, onLogout }: { user: User; onLogout: () 
       onSelect={setTab}
       onLogout={onLogout}
     >
+      {busyLabel && <CryptoLoader variant="overlay" label={busyLabel} />}
       {msg && (
         <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
           <CheckCircle2 className="h-4 w-4" />

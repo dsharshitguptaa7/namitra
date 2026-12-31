@@ -345,6 +345,7 @@ export function FacultyAdminDashboard({ user, onLogout }: { user: User; onLogout
           <ProfileEditorPanel
             profile={profile}
             onChange={setProfile}
+            onBusy={setBusyLabel}
             onSaved={(updated) => {
               setProfile(updated);
               notify('Faculty Profile & CV saved successfully!');
@@ -477,19 +478,26 @@ function QuickActionTile({
 function ProfileEditorPanel({
   profile,
   onChange,
+  onBusy,
   onSaved,
 }: {
   profile: FacultyProfile;
   onChange: (p: FacultyProfile) => void;
+  onBusy: (label: string | null) => void;
   onSaved: (p: FacultyProfile) => void;
 }) {
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
-    const updated = await apiRequest<FacultyProfile>('/api/admin/profile', {
-      method: 'PUT',
-      body: JSON.stringify(profile),
-    });
-    onSaved(updated);
+    onBusy('Saving Faculty Profile & CV...');
+    try {
+      const updated = await apiRequest<FacultyProfile>('/api/admin/profile', {
+        method: 'PUT',
+        body: JSON.stringify(profile),
+      });
+      onSaved(updated);
+    } finally {
+      onBusy(null);
+    }
   };
 
   return (
@@ -1112,39 +1120,51 @@ function AcademicsCmsPanel({
 
   const addLecture = async (e: FormEvent) => {
     e.preventDefault();
-    await apiRequest('/api/admin/lectures', {
-      method: 'POST',
-      body: JSON.stringify({
-        series_type: lecSeries,
-        title: lecTitle,
-        speaker: 'Prof. Namita Tiwari',
-        event_date: lecDate,
-        summary: lecSummary,
-      }),
-    });
-    setLecTitle('');
-    setLecDate('');
-    setLecSummary('');
-    onNotify('Lecture session published!');
+    onBusy('Publishing Lecture Session...');
+    try {
+      await apiRequest('/api/admin/lectures', {
+        method: 'POST',
+        body: JSON.stringify({
+          series_type: lecSeries,
+          title: lecTitle,
+          speaker: 'Prof. Namita Tiwari',
+          event_date: lecDate,
+          summary: lecSummary,
+        }),
+      });
+      setLecTitle('');
+      setLecDate('');
+      setLecSummary('');
+      await onRefresh();
+      onNotify('Lecture session published!');
+    } finally {
+      onBusy(null);
+    }
   };
 
   const addPublication = async (e: FormEvent) => {
     e.preventDefault();
-    await apiRequest('/api/admin/publications', {
-      method: 'POST',
-      body: JSON.stringify({
-        pub_type: pubType,
-        title: pubTitle,
-        authors: 'N. Tiwari',
-        venue: pubVenue,
-        year: pubYear,
-        abstract: pubAbstract,
-      }),
-    });
-    setPubTitle('');
-    setPubVenue('');
-    setPubAbstract('');
-    onNotify('Publication added!');
+    onBusy('Publishing Research Entry...');
+    try {
+      await apiRequest('/api/admin/publications', {
+        method: 'POST',
+        body: JSON.stringify({
+          pub_type: pubType,
+          title: pubTitle,
+          authors: 'N. Tiwari',
+          venue: pubVenue,
+          year: pubYear,
+          abstract: pubAbstract,
+        }),
+      });
+      setPubTitle('');
+      setPubVenue('');
+      setPubAbstract('');
+      await onRefresh();
+      onNotify('Publication added!');
+    } finally {
+      onBusy(null);
+    }
   };
 
   return (

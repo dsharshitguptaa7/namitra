@@ -20,6 +20,7 @@ export function PortalPage() {
   const [newPassword, setNewPassword] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
   const [authError, setAuthError] = useState('');
+  const [busyLabel, setBusyLabel] = useState<string | null>(null);
   const [inviteInfo, setInviteInfo] = useState<{ email: string; full_name: string; role: string } | null>(null);
 
   useEffect(() => {
@@ -36,10 +37,13 @@ export function PortalPage() {
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
     setAuthError('');
+    setBusyLabel('Verifying Credentials & Signing In...');
     try {
       await login(email, password);
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Login failed');
+    } finally {
+      setBusyLabel(null);
     }
   };
 
@@ -47,6 +51,7 @@ export function PortalPage() {
     e.preventDefault();
     if (!inviteToken) return;
     setAuthError('');
+    setBusyLabel('Activating Academic Account...');
     try {
       const data = await apiRequest<{ access_token: string; user: User }>('/api/auth/accept-invite', {
         method: 'POST',
@@ -60,6 +65,8 @@ export function PortalPage() {
       setSession(data.access_token, data.user);
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Failed to accept invite');
+    } finally {
+      setBusyLabel(null);
     }
   };
 
@@ -67,6 +74,7 @@ export function PortalPage() {
     e.preventDefault();
     setAuthError('');
     setInfoMsg('');
+    setBusyLabel('Generating Encrypted Reset Link...');
     try {
       const res = await apiRequest<{ message: string }>('/api/auth/forgot-password', {
         method: 'POST',
@@ -75,6 +83,8 @@ export function PortalPage() {
       setInfoMsg(res.message);
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Failed to send reset email');
+    } finally {
+      setBusyLabel(null);
     }
   };
 
@@ -83,6 +93,7 @@ export function PortalPage() {
     if (!resetToken) return;
     setAuthError('');
     setInfoMsg('');
+    setBusyLabel('Updating Password Hash...');
     try {
       await apiRequest('/api/auth/reset-password', {
         method: 'POST',
@@ -93,6 +104,8 @@ export function PortalPage() {
       setInfoMsg('Password reset successful! Please sign in with your new password.');
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Failed to reset password');
+    } finally {
+      setBusyLabel(null);
     }
   };
 
@@ -107,6 +120,7 @@ export function PortalPage() {
   if (!user) {
     return (
       <div className="mx-auto max-w-md px-4 py-16">
+        {busyLabel && <CryptoLoader variant="overlay" label={busyLabel} sublabel="JWT • Bcrypt • Session Auth" />}
         <div className="rounded-2xl border border-[#14213D]/12 bg-white p-8 shadow-sm space-y-6">
           <div className="text-center space-y-2">
             <img
@@ -152,9 +166,10 @@ export function PortalPage() {
               </div>
               <button
                 type="submit"
-                className="w-full rounded-lg bg-[#14213D] py-2.5 text-sm font-semibold text-[#FAF7F2] hover:bg-[#0C1528]"
+                disabled={Boolean(busyLabel)}
+                className="flex w-full items-center justify-center rounded-lg bg-[#14213D] py-2.5 text-sm font-semibold text-[#FAF7F2] hover:bg-[#0C1528] disabled:opacity-70"
               >
-                Update Password
+                {busyLabel ? <CryptoLoader variant="inline" label="Updating..." /> : 'Update Password'}
               </button>
             </form>
           ) : inviteToken ? (
@@ -181,9 +196,10 @@ export function PortalPage() {
               </div>
               <button
                 type="submit"
-                className="w-full rounded-lg bg-[#14213D] py-2.5 text-sm font-semibold text-[#FAF7F2] hover:bg-[#0C1528]"
+                disabled={Boolean(busyLabel)}
+                className="flex w-full items-center justify-center rounded-lg bg-[#14213D] py-2.5 text-sm font-semibold text-[#FAF7F2] hover:bg-[#0C1528] disabled:opacity-70"
               >
-                Activate Account
+                {busyLabel ? <CryptoLoader variant="inline" label="Activating..." /> : 'Activate Account'}
               </button>
             </form>
           ) : forgotMode ? (
@@ -201,9 +217,10 @@ export function PortalPage() {
               </div>
               <button
                 type="submit"
-                className="w-full rounded-lg bg-[#14213D] py-2.5 text-sm font-semibold text-[#FAF7F2] hover:bg-[#0C1528]"
+                disabled={Boolean(busyLabel)}
+                className="flex w-full items-center justify-center rounded-lg bg-[#14213D] py-2.5 text-sm font-semibold text-[#FAF7F2] hover:bg-[#0C1528] disabled:opacity-70"
               >
-                Send Password Reset Link
+                {busyLabel ? <CryptoLoader variant="inline" label="Sending Link..." /> : 'Send Password Reset Link'}
               </button>
               <button
                 type="button"
@@ -251,9 +268,10 @@ export function PortalPage() {
               </div>
               <button
                 type="submit"
-                className="w-full rounded-lg bg-[#14213D] py-2.5 text-sm font-semibold text-[#FAF7F2] hover:bg-[#0C1528]"
+                disabled={Boolean(busyLabel)}
+                className="flex w-full items-center justify-center rounded-lg bg-[#14213D] py-2.5 text-sm font-semibold text-[#FAF7F2] hover:bg-[#0C1528] disabled:opacity-70"
               >
-                Sign In
+                {busyLabel ? <CryptoLoader variant="inline" label="Authenticating..." /> : 'Sign In'}
               </button>
             </form>
           )}

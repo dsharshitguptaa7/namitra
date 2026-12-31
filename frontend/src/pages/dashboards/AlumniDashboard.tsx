@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { apiRequest, type AlumniProfile, type User } from '../../api/client';
-import { CipherWheel } from '../../components/CryptoLoader';
+import { CipherWheel, CryptoLoader } from '../../components/CryptoLoader';
 import { DashboardLayout, type DashboardNavItem } from '../../components/DashboardLayout';
 import { InDashboardAlumni } from '../../components/dashboard/InDashboardAlumni';
 import { InDashboardConnect } from '../../components/dashboard/InDashboardConnect';
@@ -47,6 +47,7 @@ export function AlumniDashboard({ user, onLogout }: { user: User; onLogout: () =
   const [timeById, setTimeById] = useState<Record<number, string>>({});
   const [linkById, setLinkById] = useState<Record<number, string>>({});
   const [quote, setQuote] = useState('');
+  const [busyLabel, setBusyLabel] = useState<string | null>(null);
 
   const loadRequests = () => {
     apiRequest<MentorshipReq[]>('/api/community/mentorship').then(setRequests).catch(console.error);
@@ -78,52 +79,67 @@ export function AlumniDashboard({ user, onLogout }: { user: User; onLogout: () =
 
   const saveCareerProfile = async (e: FormEvent) => {
     e.preventDefault();
-    await apiRequest('/api/community/alumni/me', {
-      method: 'PUT',
-      body: JSON.stringify({
-        batch_label: batchLabel,
-        designation,
-        organization,
-        industry,
-        location,
-        higher_education: higherEd,
-        story,
-        available_for_mentorship: availableForMentorship,
-        mentorship_topics: topics.split(',').map((t) => t.trim()).filter(Boolean),
-        consent_public: consentPublic,
-      }),
-    });
-    notify('Your "Where Are They Now?" profile has been saved!');
+    setBusyLabel('Updating Alumni Profile...');
+    try {
+      await apiRequest('/api/community/alumni/me', {
+        method: 'PUT',
+        body: JSON.stringify({
+          batch_label: batchLabel,
+          designation,
+          organization,
+          industry,
+          location,
+          higher_education: higherEd,
+          story,
+          available_for_mentorship: availableForMentorship,
+          mentorship_topics: topics.split(',').map((t) => t.trim()).filter(Boolean),
+          consent_public: consentPublic,
+        }),
+      });
+      notify('Your "Where Are They Now?" profile has been saved!');
+    } finally {
+      setBusyLabel(null);
+    }
   };
 
   const respondMentorship = async (id: number, status: 'accepted' | 'declined') => {
-    await apiRequest(`/api/community/mentorship/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify({
-        status,
-        mentor_note: noteById[id] || '',
-        session_time: timeById[id] || '',
-        meeting_link: linkById[id] || '',
-      }),
-    });
-    loadRequests();
-    notify(status === 'accepted' ? 'Mentorship accepted & session scheduled!' : 'Mentorship request declined.');
+    setBusyLabel(status === 'accepted' ? 'Scheduling Mentorship Session...' : 'Updating Request...');
+    try {
+      await apiRequest(`/api/community/mentorship/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status,
+          mentor_note: noteById[id] || '',
+          session_time: timeById[id] || '',
+          meeting_link: linkById[id] || '',
+        }),
+      });
+      loadRequests();
+      notify(status === 'accepted' ? 'Mentorship accepted & session scheduled!' : 'Mentorship request declined.');
+    } finally {
+      setBusyLabel(null);
+    }
   };
 
   const submitReflection = async (e: FormEvent) => {
     e.preventDefault();
-    await apiRequest('/api/community/testimonials', {
-      method: 'POST',
-      body: JSON.stringify({
-        batch_label: batchLabel,
-        role_label: designation || 'Alumni',
-        course_name: 'Alumni Reflection',
-        quote,
-        consent_public: consentPublic,
-      }),
-    });
-    setQuote('');
-    notify('Alumni reflection submitted for Faculty Admin review!');
+    setBusyLabel('Submitting Alumni Reflection...');
+    try {
+      await apiRequest('/api/community/testimonials', {
+        method: 'POST',
+        body: JSON.stringify({
+          batch_label: batchLabel,
+          role_label: designation || 'Alumni',
+          course_name: 'Alumni Reflection',
+          quote,
+          consent_public: consentPublic,
+        }),
+      });
+      setQuote('');
+      notify('Alumni reflection submitted for Faculty Admin review!');
+    } finally {
+      setBusyLabel(null);
+    }
   };
 
   const pendingMentorships = requests.filter((r) => r.status === 'pending').length;
@@ -147,6 +163,7 @@ export function AlumniDashboard({ user, onLogout }: { user: User; onLogout: () =
       onSelect={setTab}
       onLogout={onLogout}
     >
+      {busyLabel && <CryptoLoader variant="overlay" label={busyLabel} />}
       {msg && (
         <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
           <CheckCircle2 className="h-4 w-4" />
