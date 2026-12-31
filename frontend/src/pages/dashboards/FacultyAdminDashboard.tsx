@@ -1,6 +1,7 @@
 import {
   Award,
   BookOpen,
+  CalendarCheck2,
   CheckCircle2,
   ClipboardCheck,
   GraduationCap,
@@ -30,6 +31,7 @@ import {
 import { CloudinaryUpload } from '../../components/CloudinaryUpload';
 import { CipherWheel, CryptoLoader } from '../../components/CryptoLoader';
 import { DashboardLayout, type DashboardNavItem } from '../../components/DashboardLayout';
+import { FacultyAttendancePanel } from '../../components/dashboard/FacultyAttendancePanel';
 import { useAuth } from '../../context/AuthContext';
 
 interface InviteRecord {
@@ -142,6 +144,7 @@ export function FacultyAdminDashboard({ user, onLogout }: { user: User; onLogout
     { key: 'profile', label: 'Profile & CV', icon: Sparkles },
     { key: 'batches', label: 'Batches & Impact', icon: GraduationCap },
     { key: 'academics', label: 'Academics CMS', icon: BookOpen },
+    { key: 'attendance', label: 'Smart Attendance', icon: CalendarCheck2 },
     { key: 'moderation', label: 'Moderation Queue', icon: ClipboardCheck, badge: pendingCount },
     { key: 'members', label: 'Members & Promotion', icon: Users },
     { key: 'invites', label: 'Member Invites', icon: Mail },
@@ -382,6 +385,15 @@ export function FacultyAdminDashboard({ user, onLogout }: { user: User; onLogout
           submissions={submissions}
           announcements={announcements}
           onRefresh={loadAll}
+          onNotify={notify}
+          onBusy={setBusyLabel}
+        />
+      )}
+
+      {activeTab === 'attendance' && (
+        <FacultyAttendancePanel
+          courses={courses}
+          batches={batches}
           onNotify={notify}
           onBusy={setBusyLabel}
         />

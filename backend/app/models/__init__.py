@@ -1,5 +1,7 @@
 from app.models.academic import (
     AssignmentSubmission,
+    AttendanceRecord,
+    AttendanceSession,
     ClassroomResource,
     Course,
     CourseAnnouncement,
@@ -15,6 +17,8 @@ __all__ = [
     'AlumniPost',
     'AlumniProfile',
     'AssignmentSubmission',
+    'AttendanceRecord',
+    'AttendanceSession',
     'Batch',
     'ClassroomResource',
     'Course',

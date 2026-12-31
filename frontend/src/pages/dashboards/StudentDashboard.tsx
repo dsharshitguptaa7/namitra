@@ -1,6 +1,7 @@
 import {
   BookOpen,
   Briefcase,
+  CalendarCheck2,
   CheckCircle2,
   Compass,
   LayoutDashboard,
@@ -10,6 +11,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { apiRequest, type User } from '../../api/client';
 import { CloudinaryUpload } from '../../components/CloudinaryUpload';
 import { CipherWheel, CryptoLoader } from '../../components/CryptoLoader';
@@ -18,6 +20,7 @@ import { InDashboardAlumni } from '../../components/dashboard/InDashboardAlumni'
 import { InDashboardClassrooms } from '../../components/dashboard/InDashboardClassrooms';
 import { InDashboardConnect } from '../../components/dashboard/InDashboardConnect';
 import { InDashboardFeed } from '../../components/dashboard/InDashboardFeed';
+import { StudentAttendancePanel } from '../../components/dashboard/StudentAttendancePanel';
 
 interface MentorshipReq {
   id: number;
@@ -31,7 +34,10 @@ interface MentorshipReq {
 }
 
 export function StudentDashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
-  const [tab, setTab] = useState('overview');
+  const [searchParams] = useSearchParams();
+  const attSessionParam = searchParams.get('att_session');
+  const attCodeParam = searchParams.get('att_code');
+  const [tab, setTab] = useState(attSessionParam ? 'attendance' : 'overview');
   const [msg, setMsg] = useState('');
 
   const [title, setTitle] = useState('');
@@ -111,6 +117,7 @@ export function StudentDashboard({ user, onLogout }: { user: User; onLogout: () 
     { key: 'overview', label: 'Overview', icon: LayoutDashboard },
     { key: 'feed', label: 'Alumni Feed', icon: Sparkles },
     { key: 'classrooms', label: 'Classrooms & Notes', icon: BookOpen },
+    { key: 'attendance', label: 'Attendance', icon: CalendarCheck2 },
     { key: 'presentations', label: 'Upload Presentation', icon: Presentation },
     { key: 'connect', label: 'Student Connect', icon: Users },
     { key: 'alumni', label: 'Alumni & Mentors', icon: Briefcase },
@@ -261,6 +268,13 @@ export function StudentDashboard({ user, onLogout }: { user: User; onLogout: () 
       )}
 
       {tab === 'classrooms' && <InDashboardClassrooms />}
+
+      {tab === 'attendance' && (
+        <StudentAttendancePanel
+          initialSessionId={attSessionParam ? Number(attSessionParam) : null}
+          initialCode={attCodeParam}
+        />
+      )}
 
       {tab === 'presentations' && (
         <form onSubmit={submitPresentation} className="rounded-2xl border border-[#14213D]/12 bg-white p-6 space-y-4">

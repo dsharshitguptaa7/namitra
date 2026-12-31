@@ -124,3 +124,29 @@ class CourseAnnouncement(Base):
     body: Mapped[str] = mapped_column(Text, default='')
     is_pinned: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AttendanceSession(Base):
+    __tablename__ = 'attendance_sessions'
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey('courses.id', ondelete='CASCADE'), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    session_date: Mapped[str] = mapped_column(String(40))
+    secret_seed: Mapped[str] = mapped_column(String(64))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AttendanceRecord(Base):
+    __tablename__ = 'attendance_records'
+    __table_args__ = (UniqueConstraint('session_id', 'student_id', name='uq_attendance_session_student'),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    session_id: Mapped[int] = mapped_column(ForeignKey('attendance_sessions.id', ondelete='CASCADE'), index=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    status: Mapped[str] = mapped_column(String(20), default='present')  # present | absent
+    marked_by: Mapped[str] = mapped_column(String(20), default='self')  # self | faculty
+    device_hash: Mapped[str] = mapped_column(String(128), default='')
+    marked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

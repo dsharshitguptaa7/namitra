@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError
 from app.config import get_settings
-from app.routers import admin, auth, community, public, uploads
+from app.routers import admin, attendance, auth, community, public, uploads
 
 settings = get_settings()
 
@@ -42,6 +42,7 @@ app.include_router(public.router)
 app.include_router(admin.router)
 app.include_router(community.router)
 app.include_router(uploads.router)
+app.include_router(attendance.router)
 
 
 @app.get('/api/health')
