@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from app.database import get_db
@@ -15,6 +15,7 @@ from app.models import (
     Presentation,
     Publication,
     Testimonial,
+    User,
 )
 from app.schemas import (
     AlumniOut,
@@ -31,6 +32,24 @@ from app.schemas import (
 from app.services.cache import get_cached, set_cached
 
 router = APIRouter(prefix='/api/public', tags=['Public Showcase'])
+
+
+async def _serialize_batches_with_live_counts(db: AsyncSession, batches: list[Batch]) -> list[BatchOut]:
+    """Attach live registered student counts per batch so Batches UI stays accurate."""
+    counts_rows = (
+        await db.execute(
+            select(User.batch_id, func.count(User.id))
+            .where(User.batch_id.is_not(None), User.role == 'student')
+            .group_by(User.batch_id)
+        )
+    ).all()
+    live_counts = {bid: int(cnt) for bid, cnt in counts_rows}
+    out: list[BatchOut] = []
+    for b in batches:
+        item = BatchOut.model_validate(b)
+        item.students_count = max(item.students_count or 0, live_counts.get(b.id, 0))
+        out.append(item)
+    return out
 
 
 @router.get('/overview')
@@ -72,7 +91,7 @@ async def get_homepage_overview(db: AsyncSession = Depends(get_db)):
     return set_cached('overview', {
         'profile': FacultyProfileOut.model_validate(profile) if profile else None,
         'impact_metrics': [ImpactMetricOut.model_validate(m) for m in metrics],
-        'batches': [BatchOut.model_validate(b) for b in batches],
+        'batches': await _serialize_batches_with_live_counts(db, batches),
         'presentations': [PresentationOut.model_validate(p) for p in presentations],
         'lectures': [LectureOut.model_validate(l) for l in lectures],
         'alumni': [AlumniOut.model_validate(a) for a in alumni],
@@ -90,7 +109,7 @@ async def get_faculty_profile(db: AsyncSession = Depends(get_db)):
 @router.get('/batches', response_model=list[BatchOut])
 async def list_batches(db: AsyncSession = Depends(get_db)):
     rows = (await db.scalars(select(Batch).order_by(Batch.start_year))).all()
-    return [BatchOut.model_validate(r) for r in rows]
+    return await _serialize_batches_with_live_counts(db, rows)
 
 
 @router.get('/courses', response_model=list[CourseOut])

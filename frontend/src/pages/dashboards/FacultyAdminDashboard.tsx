@@ -4,13 +4,16 @@ import {
   CalendarCheck2,
   CheckCircle2,
   ClipboardCheck,
+  FolderKanban,
   GraduationCap,
   LayoutDashboard,
   Mail,
   Plus,
+  Search,
   Sparkles,
   Trash2,
   UserCheck,
+  UserPlus,
   Users,
 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -139,9 +142,15 @@ export function FacultyAdminDashboard({ user, onLogout }: { user: User; onLogout
     testimonials.filter((t) => t.status === 'pending').length +
     alumniQueue.filter((a) => a.status === 'pending').length;
 
+  const getBatchStudentCount = (b: Batch) => {
+    const live = usersList.filter((u) => u.batch_id === b.id && u.role === 'student').length;
+    return Math.max(b.students_count || 0, live);
+  };
+
   const navItems: DashboardNavItem[] = [
     { key: 'overview', label: 'Overview', icon: LayoutDashboard },
     { key: 'profile', label: 'Profile & CV', icon: Sparkles },
+    { key: 'batch_directory', label: 'Batches & Courses', icon: FolderKanban },
     { key: 'batches', label: 'Batches & Impact', icon: GraduationCap },
     { key: 'academics', label: 'Academics CMS', icon: BookOpen },
     { key: 'attendance', label: 'Smart Attendance', icon: CalendarCheck2 },
@@ -317,27 +326,30 @@ export function FacultyAdminDashboard({ user, onLogout }: { user: User; onLogout
               <h2 className="font-editorial text-2xl font-bold text-[#14213D]">Batch Cohort Snapshot</h2>
               <button
                 type="button"
-                onClick={() => setActiveTab('batches')}
+                onClick={() => setActiveTab('batch_directory')}
                 className="text-xs font-semibold text-[#8A6A16] hover:underline"
               >
-                Manage Batches →
+                Open Batches & Courses →
               </button>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {batches.map((b) => (
-                <div key={b.id} className="rounded-xl border border-[#14213D]/8 bg-[#FAF7F2] p-3.5 space-y-1.5">
-                  <div className="flex items-center justify-between text-xs font-bold text-[#14213D]">
-                    <span>{b.label}{b.program ? ` • ${b.program}` : ''}</span>
-                    <span className="text-[#8A6A16]">{b.students_count} students</span>
+              {batches.map((b) => {
+                const count = getBatchStudentCount(b);
+                return (
+                  <div key={b.id} className="rounded-xl border border-[#14213D]/8 bg-[#FAF7F2] p-3.5 space-y-1.5">
+                    <div className="flex items-center justify-between text-xs font-bold text-[#14213D]">
+                      <span>{b.label}{b.program ? ` • ${b.program}` : ''}</span>
+                      <span className="text-[#8A6A16]">{count} students</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#14213D]/10">
+                      <div
+                        className="h-full rounded-full bg-[#14213D]"
+                        style={{ width: `${Math.min(100, (count / 75) * 100)}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#14213D]/10">
-                    <div
-                      className="h-full rounded-full bg-[#14213D]"
-                      style={{ width: `${Math.min(100, (b.students_count / 75) * 100)}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
@@ -366,9 +378,23 @@ export function FacultyAdminDashboard({ user, onLogout }: { user: User; onLogout
         </div>
       )}
 
+      {activeTab === 'batch_directory' && (
+        <BatchDirectoryPanel
+          batches={batches}
+          users={usersList}
+          courses={courses}
+          onRefresh={loadAll}
+          onNotify={notify}
+          onBusy={setBusyLabel}
+          onOpenAcademics={() => setActiveTab('academics')}
+          onOpenAttendance={() => setActiveTab('attendance')}
+        />
+      )}
+
       {activeTab === 'batches' && (
         <BatchesAndImpactPanel
           batches={batches}
+          users={usersList}
           metrics={metrics}
           onRefresh={loadAll}
           onNotify={notify}
@@ -821,12 +847,14 @@ function AccountCredentialsCard({
 
 function BatchesAndImpactPanel({
   batches,
+  users,
   metrics,
   onRefresh,
   onNotify,
   onBusy,
 }: {
   batches: Batch[];
+  users: User[];
   metrics: ImpactMetric[];
   onRefresh: () => Promise<void>;
   onNotify: (m: string) => void;
@@ -936,25 +964,29 @@ function BatchesAndImpactPanel({
       <div className="rounded-2xl border border-[#14213D]/12 bg-white p-6 space-y-4">
         <h2 className="font-editorial text-2xl font-bold text-[#14213D]">Batches ({batches.length})</h2>
         <div className="space-y-2 max-h-72 overflow-y-auto">
-          {batches.map((b) => (
-            <div key={b.id} className="flex items-center justify-between rounded-lg bg-[#FAF7F2] px-3.5 py-2.5 text-sm">
-              <div>
-                <div className="font-semibold text-[#14213D]">{b.label}</div>
-                <div className="text-xs text-[#64748B]">{b.program} • {b.students_count} students</div>
+          {batches.map((b) => {
+            const liveCount = users.filter((u) => u.batch_id === b.id && u.role === 'student').length;
+            const displayCount = Math.max(b.students_count || 0, liveCount);
+            return (
+              <div key={b.id} className="flex items-center justify-between rounded-lg bg-[#FAF7F2] px-3.5 py-2.5 text-sm">
+                <div>
+                  <div className="font-semibold text-[#14213D]">{b.label}</div>
+                  <div className="text-xs text-[#64748B]">{b.program} • {displayCount} students</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await apiRequest(`/api/admin/batches/${b.id}`, { method: 'DELETE' });
+                    await onRefresh();
+                    onNotify('Batch deleted.');
+                  }}
+                  className="text-red-600 hover:text-red-800 p-1"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={async () => {
-                  await apiRequest(`/api/admin/batches/${b.id}`, { method: 'DELETE' });
-                  await onRefresh();
-                  onNotify('Batch deleted.');
-                }}
-                className="text-red-600 hover:text-red-800 p-1"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
@@ -2149,6 +2181,376 @@ function MembersPromotionPanel({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function BatchDirectoryPanel({
+  batches,
+  users,
+  courses,
+  onRefresh,
+  onNotify,
+  onBusy,
+  onOpenAcademics,
+  onOpenAttendance,
+}: {
+  batches: Batch[];
+  users: User[];
+  courses: Course[];
+  onRefresh: () => Promise<void>;
+  onNotify: (m: string) => void;
+  onBusy: (label: string | null) => void;
+  onOpenAcademics: () => void;
+  onOpenAttendance: () => void;
+}) {
+  const [selectedBatchId, setSelectedBatchId] = useState<number | null>(batches[0]?.id ?? null);
+  const [studentSearch, setStudentSearch] = useState('');
+  const [assignStudentId, setAssignStudentId] = useState<number | ''>('');
+  const [showAddCourse, setShowAddCourse] = useState(false);
+  const [courseCode, setCourseCode] = useState('');
+  const [courseTitle, setCourseTitle] = useState('');
+  const [courseDesc, setCourseDesc] = useState('');
+
+  useEffect(() => {
+    if (!selectedBatchId && batches[0]) {
+      setSelectedBatchId(batches[0].id);
+    } else if (selectedBatchId && !batches.some((b) => b.id === selectedBatchId)) {
+      setSelectedBatchId(batches[0]?.id ?? null);
+    }
+  }, [batches, selectedBatchId]);
+
+  const activeBatch = batches.find((b) => b.id === selectedBatchId) ?? batches[0] ?? null;
+  const allStudents = users.filter((u) => u.role === 'student');
+  const batchStudents = activeBatch
+    ? allStudents
+        .filter((u) => u.batch_id === activeBatch.id)
+        .filter(
+          (u) =>
+            !studentSearch.trim() ||
+            u.full_name.toLowerCase().includes(studentSearch.toLowerCase()) ||
+            u.email.toLowerCase().includes(studentSearch.toLowerCase()),
+        )
+    : [];
+  const otherStudents = activeBatch ? allStudents.filter((u) => u.batch_id !== activeBatch.id) : [];
+  const batchCourses = activeBatch ? courses.filter((c) => c.batch_id === activeBatch.id) : [];
+  const unassignedCount = allStudents.filter((u) => !u.batch_id).length;
+
+  const assignToBatch = async (userId: number, batchId: number | null) => {
+    try {
+      onBusy(batchId ? 'Assigning student & syncing courses...' : 'Removing student from batch...');
+      await apiRequest(`/api/admin/users/${userId}/batch`, {
+        method: 'PATCH',
+        body: JSON.stringify({ batch_id: batchId }),
+      });
+      setAssignStudentId('');
+      await onRefresh();
+      onNotify(batchId ? 'Student added to batch & enrolled in its courses!' : 'Student removed from batch.');
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Failed to update batch assignment');
+    } finally {
+      onBusy(null);
+    }
+  };
+
+  const addCourseToBatch = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!activeBatch || !courseCode.trim() || !courseTitle.trim()) return;
+    try {
+      onBusy('Creating course & enrolling batch students...');
+      await apiRequest('/api/admin/courses', {
+        method: 'POST',
+        body: JSON.stringify({
+          batch_id: activeBatch.id,
+          code: courseCode.trim(),
+          title: courseTitle.trim(),
+          level: activeBatch.program || 'M.Sc.',
+          semester: 'Current',
+          description: courseDesc.trim(),
+          objectives: '',
+          outcomes: '',
+          syllabus_modules: '',
+          is_featured: true,
+        }),
+      });
+      setCourseCode('');
+      setCourseTitle('');
+      setCourseDesc('');
+      setShowAddCourse(false);
+      await onRefresh();
+      onNotify(`Course published to ${activeBatch.label} and all its students enrolled!`);
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Failed to add course');
+    } finally {
+      onBusy(null);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Top Summary Bar */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border border-[#14213D]/12 bg-white p-5">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Total Teaching Batches</div>
+          <div className="mt-1 font-editorial text-3xl font-bold text-[#14213D]">{batches.length}</div>
+        </div>
+        <div className="rounded-2xl border border-[#14213D]/12 bg-white p-5">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Students in Batches</div>
+          <div className="mt-1 font-editorial text-3xl font-bold text-[#14213D]">
+            {allStudents.length - unassignedCount}
+            <span className="ml-2 text-xs font-normal text-[#64748B]">({unassignedCount} unassigned)</span>
+          </div>
+        </div>
+        <div className="rounded-2xl border border-[#14213D]/12 bg-white p-5">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Batch Courses</div>
+          <div className="mt-1 font-editorial text-3xl font-bold text-[#14213D]">
+            {courses.filter((c) => c.batch_id !== null).length}
+          </div>
+        </div>
+      </div>
+
+      {/* Batch Selector Strip */}
+      <div className="rounded-2xl border border-[#14213D]/12 bg-white p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-editorial text-xl font-bold text-[#14213D]">Select a Batch to Inspect</h2>
+          <span className="text-xs text-[#64748B]">Click any batch card to view its students & courses</span>
+        </div>
+        {batches.length === 0 ? (
+          <p className="text-sm text-[#64748B]">No batches created yet. Create one in Batches & Impact.</p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {batches.map((b) => {
+              const stuCount = allStudents.filter((u) => u.batch_id === b.id).length;
+              const crsCount = courses.filter((c) => c.batch_id === b.id).length;
+              const isSelected = activeBatch?.id === b.id;
+              return (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => setSelectedBatchId(b.id)}
+                  className={`text-left rounded-xl border p-4 transition-all ${
+                    isSelected
+                      ? 'border-[#14213D] bg-[#14213D] text-white shadow-sm'
+                      : 'border-[#14213D]/12 bg-[#FAF7F2] text-[#14213D] hover:border-[#C59B27]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-editorial text-lg font-bold">{b.label}</span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        isSelected ? 'bg-[#C59B27] text-[#0C1528]' : 'bg-[#14213D]/10 text-[#14213D]'
+                      }`}
+                    >
+                      {stuCount} {stuCount === 1 ? 'Student' : 'Students'}
+                    </span>
+                  </div>
+                  <div className={`mt-1 text-xs ${isSelected ? 'text-white/80' : 'text-[#64748B]'}`}>
+                    {b.program || 'General Program'}
+                  </div>
+                  <div className={`mt-2 text-[11px] font-medium ${isSelected ? 'text-[#DFC06B]' : 'text-[#8A6A16]'}`}>
+                    {crsCount} {crsCount === 1 ? 'Course' : 'Courses'} linked
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Selected Batch Systematic Workspace */}
+      {activeBatch && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          {/* Students Column */}
+          <div className="rounded-2xl border border-[#14213D]/12 bg-white p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-editorial text-xl font-bold text-[#14213D]">
+                  Students in {activeBatch.label} ({allStudents.filter((u) => u.batch_id === activeBatch.id).length})
+                </h3>
+                <p className="text-xs text-[#64748B]">{activeBatch.program}</p>
+              </div>
+            </div>
+
+            {/* Quick Assign Student to this Batch */}
+            {otherStudents.length > 0 && (
+              <div className="flex flex-wrap gap-2 rounded-xl border border-[#14213D]/10 bg-[#FAF7F2] p-3">
+                <select
+                  value={assignStudentId}
+                  onChange={(e) => setAssignStudentId(e.target.value ? Number(e.target.value) : '')}
+                  className="flex-1 min-w-[180px] rounded-lg border border-[#14213D]/20 bg-white px-3 py-1.5 text-xs text-[#14213D]"
+                >
+                  <option value="">+ Add student to this batch...</option>
+                  {otherStudents.map((st) => (
+                    <option key={st.id} value={st.id}>
+                      {st.full_name} ({st.email})
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={!assignStudentId}
+                  onClick={() => assignStudentId && assignToBatch(Number(assignStudentId), activeBatch.id)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#14213D] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40"
+                >
+                  <UserPlus className="h-3.5 w-3.5" /> Assign
+                </button>
+              </div>
+            )}
+
+            {/* Search Students */}
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B]" />
+              <input
+                value={studentSearch}
+                onChange={(e) => setStudentSearch(e.target.value)}
+                placeholder="Filter students by name or email..."
+                className="w-full rounded-lg border border-[#14213D]/15 pl-8 pr-3 py-2 text-xs"
+              />
+            </div>
+
+            {/* Students List */}
+            {batchStudents.length === 0 ? (
+              <p className="rounded-xl bg-[#FAF7F2] p-4 text-center text-xs text-[#64748B]">
+                No students in this batch yet. Use the selector above or Members & Promotion to assign students.
+              </p>
+            ) : (
+              <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
+                {batchStudents.map((st, idx) => (
+                  <div
+                    key={st.id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-[#14213D]/8 bg-[#FAF7F2] px-3.5 py-2.5 text-sm"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-semibold text-[#14213D] truncate">
+                        <span className="mr-1.5 text-xs text-[#8A6A16]">#{idx + 1}</span>
+                        {st.full_name}
+                      </div>
+                      <div className="text-xs text-[#64748B] truncate">{st.email}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => assignToBatch(st.id, null)}
+                      title="Remove from this batch"
+                      className="shrink-0 rounded-lg border border-red-200 px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Courses Column */}
+          <div className="rounded-2xl border border-[#14213D]/12 bg-white p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-editorial text-xl font-bold text-[#14213D]">
+                  Courses in {activeBatch.label} ({batchCourses.length})
+                </h3>
+                <p className="text-xs text-[#64748B]">All batch students are automatically enrolled in these courses</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddCourse((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#14213D] px-3 py-1.5 text-xs font-semibold text-white"
+              >
+                <Plus className="h-3.5 w-3.5" /> {showAddCourse ? 'Cancel' : 'Add Course'}
+              </button>
+            </div>
+
+            {showAddCourse && (
+              <form onSubmit={addCourseToBatch} className="rounded-xl border border-[#14213D]/15 bg-[#FAF7F2] p-4 space-y-2.5">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <input
+                    required
+                    value={courseCode}
+                    onChange={(e) => setCourseCode(e.target.value)}
+                    placeholder="Course Code (e.g. B261001T)"
+                    className="rounded-lg border border-[#14213D]/20 bg-white px-3 py-1.5 text-xs"
+                  />
+                  <input
+                    required
+                    value={courseTitle}
+                    onChange={(e) => setCourseTitle(e.target.value)}
+                    placeholder="Course Title"
+                    className="rounded-lg border border-[#14213D]/20 bg-white px-3 py-1.5 text-xs"
+                  />
+                </div>
+                <input
+                  value={courseDesc}
+                  onChange={(e) => setCourseDesc(e.target.value)}
+                  placeholder="Short description (optional)"
+                  className="w-full rounded-lg border border-[#14213D]/20 bg-white px-3 py-1.5 text-xs"
+                />
+                <button
+                  type="submit"
+                  className="rounded-lg bg-[#C59B27] px-3.5 py-1.5 text-xs font-semibold text-[#0C1528]"
+                >
+                  Save & Enroll Batch Students
+                </button>
+              </form>
+            )}
+
+            {batchCourses.length === 0 ? (
+              <p className="rounded-xl bg-[#FAF7F2] p-4 text-center text-xs text-[#64748B]">
+                No courses linked to this batch yet. Click &ldquo;Add Course&rdquo; above to create one.
+              </p>
+            ) : (
+              <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+                {batchCourses.map((c) => (
+                  <div
+                    key={c.id}
+                    className="rounded-xl border border-[#14213D]/10 bg-[#FAF7F2] p-3.5 space-y-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-sm font-bold text-[#14213D]">
+                          {c.code}: {c.title}
+                        </div>
+                        {c.description && <p className="mt-0.5 text-xs text-[#64748B] line-clamp-2">{c.description}</p>}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await apiRequest(`/api/admin/courses/${c.id}`, { method: 'DELETE' });
+                          await onRefresh();
+                          onNotify('Course deleted.');
+                        }}
+                        className="text-red-600 hover:text-red-800 p-1 shrink-0"
+                        title="Delete course"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#14213D]/8 text-[11px]">
+                      <span className="text-[#64748B]">
+                        {c.resources?.length ?? 0} study materials • {allStudents.filter((u) => u.batch_id === activeBatch.id).length} students
+                      </span>
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={onOpenAcademics}
+                          className="font-semibold text-[#14213D] hover:underline"
+                        >
+                          Notes & CMS →
+                        </button>
+                        <button
+                          type="button"
+                          onClick={onOpenAttendance}
+                          className="font-semibold text-[#8A6A16] hover:underline"
+                        >
+                          Take Attendance →
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

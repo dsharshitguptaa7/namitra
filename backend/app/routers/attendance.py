@@ -98,6 +98,28 @@ async def create_attendance_session(
     }
 
 
+async def _get_course_students(db: AsyncSession, course_id: int) -> list[User]:
+    """Return all students enrolled in a course directly or via its assigned batch."""
+    course = await db.get(Course, course_id)
+    students_by_id: dict[int, User] = {}
+    enrollments = (
+        await db.scalars(select(CourseEnrollment).where(CourseEnrollment.course_id == course_id))
+    ).all()
+    for en in enrollments:
+        st = await db.get(User, en.user_id)
+        if st:
+            students_by_id[st.id] = st
+    if course and course.batch_id is not None:
+        batch_students = (
+            await db.scalars(
+                select(User).where(User.batch_id == course.batch_id, User.role == 'student')
+            )
+        ).all()
+        for st in batch_students:
+            students_by_id.setdefault(st.id, st)
+    return sorted(students_by_id.values(), key=lambda u: (u.full_name or '').lower())
+
+
 @router.get('/courses/{course_id}/sessions')
 async def list_course_sessions(
     course_id: int,
@@ -111,9 +133,7 @@ async def list_course_sessions(
             .order_by(AttendanceSession.created_at.desc())
         )
     ).all()
-    enrolled_count = len(
-        (await db.scalars(select(CourseEnrollment).where(CourseEnrollment.course_id == course_id))).all()
-    )
+    enrolled_count = len(await _get_course_students(db, course_id))
     settings = get_settings()
     out = []
     for s in sessions:
@@ -153,19 +173,14 @@ async def get_session_roster(
     if not session:
         raise HTTPException(status_code=404, detail='Session not found')
 
-    enrollments = (
-        await db.scalars(select(CourseEnrollment).where(CourseEnrollment.course_id == session.course_id))
-    ).all()
+    course_students = await _get_course_students(db, session.course_id)
     records = (
         await db.scalars(select(AttendanceRecord).where(AttendanceRecord.session_id == session_id))
     ).all()
     rec_by_student = {r.student_id: r for r in records}
 
     roster = []
-    for en in enrollments:
-        st = await db.get(User, en.user_id)
-        if not st:
-            continue
+    for st in course_students:
         rec = rec_by_student.get(st.id)
         roster.append({
             'student_id': st.id,
@@ -273,9 +288,7 @@ async def export_course_attendance_excel(
             .order_by(AttendanceSession.created_at.asc())
         )
     ).all()
-    enrollments = (
-        await db.scalars(select(CourseEnrollment).where(CourseEnrollment.course_id == course_id))
-    ).all()
+    course_students = await _get_course_students(db, course_id)
 
     wb = openpyxl.Workbook()
     ws = wb.active
@@ -283,10 +296,7 @@ async def export_course_attendance_excel(
     header = ['Student Name', 'Email'] + [f"{s.session_date} ({s.title})" for s in sessions] + ['Present', 'Total', 'Percentage']
     ws.append(header)
 
-    for en in enrollments:
-        st = await db.get(User, en.student_id if hasattr(en, 'student_id') else en.user_id)
-        if not st:
-            continue
+    for st in course_students:
         present_total = 0
         row_cells = [st.full_name, st.email]
         for s in sessions:
@@ -320,7 +330,7 @@ async def student_attendance_summary(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    courses = (
+    enrolled_courses = (
         await db.scalars(
             select(Course)
             .join(CourseEnrollment, CourseEnrollment.course_id == Course.id)
@@ -328,6 +338,16 @@ async def student_attendance_summary(
             .order_by(Course.id)
         )
     ).all()
+    courses_by_id = {c.id: c for c in enrolled_courses}
+    if current_user.batch_id is not None:
+        batch_courses = (
+            await db.scalars(
+                select(Course).where(Course.batch_id == current_user.batch_id).order_by(Course.id)
+            )
+        ).all()
+        for c in batch_courses:
+            courses_by_id.setdefault(c.id, c)
+    courses = sorted(courses_by_id.values(), key=lambda c: c.id)
 
     summary = []
     for c in courses:
@@ -383,13 +403,15 @@ async def student_mark_attendance(
     if not _session_is_live(session):
         raise HTTPException(status_code=400, detail='This attendance session has closed or expired')
 
+    course = await db.get(Course, session.course_id)
     enrolled = await db.scalar(
         select(CourseEnrollment).where(
             CourseEnrollment.course_id == session.course_id,
             CourseEnrollment.user_id == current_user.id,
         )
     )
-    if not enrolled:
+    in_course_batch = bool(course and course.batch_id is not None and current_user.batch_id == course.batch_id)
+    if not enrolled and not in_course_batch:
         raise HTTPException(status_code=403, detail='You are not enrolled in this course')
 
     submitted = payload.code.strip()

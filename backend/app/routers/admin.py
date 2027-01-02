@@ -181,6 +181,15 @@ async def create_course(payload: CourseIn, db: AsyncSession = Depends(get_db), _
         )
     row = Course(**payload.model_dump())
     db.add(row)
+    await db.flush()
+    if row.batch_id is not None:
+        batch_students = (
+            await db.scalars(
+                select(User).where(User.batch_id == row.batch_id, User.role == 'student')
+            )
+        ).all()
+        for student in batch_students:
+            db.add(CourseEnrollment(course_id=row.id, user_id=student.id))
     await db.commit()
     result = await db.scalars(
         select(Course).where(Course.id == row.id).options(selectinload(Course.resources))
@@ -579,8 +588,22 @@ async def assign_user_batch(
     if not user:
         raise HTTPException(status_code=404, detail='User not found')
     user.batch_id = payload.batch_id
+    if payload.batch_id is not None and user.role == 'student':
+        batch_courses = (
+            await db.scalars(select(Course).where(Course.batch_id == payload.batch_id))
+        ).all()
+        for course in batch_courses:
+            existing_en = await db.scalar(
+                select(CourseEnrollment).where(
+                    CourseEnrollment.course_id == course.id,
+                    CourseEnrollment.user_id == user.id,
+                )
+            )
+            if not existing_en:
+                db.add(CourseEnrollment(course_id=course.id, user_id=user.id))
     await db.commit()
     await db.refresh(user)
+    invalidate_public_cache()
     return UserOut.model_validate(user)
 
 
